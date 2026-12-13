@@ -1,0 +1,20 @@
+<Project>
+  <!-- Embed only the interop types used by the application. Never redistribute the PIAs. -->
+  <PropertyGroup>
+    <PowerPointPia>C:\Windows\assembly\GAC_MSIL\Microsoft.Office.Interop.PowerPoint\15.0.0.0__71e9bce111e9429c\Microsoft.Office.Interop.PowerPoint.dll</PowerPointPia>
+    <OfficePia>C:\Windows\assembly\GAC_MSIL\office\15.0.0.0__71e9bce111e9429c\OFFICE.DLL</OfficePia>
+    <UseOfficePackages Condition="'$(UseOfficePackages)' == '' and (!Exists('$(PowerPointPia)') or !Exists('$(OfficePia)'))">true</UseOfficePackages>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(UseOfficePackages)' == 'true'">
+    <PackageDownload Include="Microsoft.Office.Interop.PowerPoint" Version="[15.0.4420.1018]" />
+    <PackageDownload Include="MicrosoftOfficeCore" Version="[15.0.0]" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(UseOfficePackages)' == 'true'">
+    <PowerPointPia>$(NuGetPackageRoot)\microsoft.office.interop.powerpoint\15.0.4420.1018\lib\netstandard2.0\Microsoft.Office.Interop.PowerPoint.dll</PowerPointPia>
+    <OfficePia>$(NuGetPackageRoot)\microsoftofficecore\15.0.0\lib\net35\Office.dll</OfficePia>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Microsoft.Office.Interop.PowerPoint" HintPath="$(PowerPointPia)" EmbedInteropTypes="true" Private="false" />
+    <Reference Include="office" HintPath="$(OfficePia)" EmbedInteropTypes="true" Private="false" />
+  </ItemGroup>
+</Project>

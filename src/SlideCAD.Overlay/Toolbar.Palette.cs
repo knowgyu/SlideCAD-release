@@ -1,0 +1,187 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
+using System.Runtime.InteropServices;
+using SlideCAD.Core;
+
+namespace SlideCAD.Overlay;
+
+public sealed partial class Toolbar
+{
+    [DllImport("user32")] static extern short GetAsyncKeyState(int key);
+    readonly DispatcherTimer outside = new() { Interval = TimeSpan.FromMilliseconds(40) };
+    CancellationTokenSource? lifetime;
+    FormatNow now = new();
+    StackPanel groups = new();
+    ToolKind active;
+    public event Action<long, FormatChange>? Apply;
+    static ColorTarget Target(ToolKind k) => k switch
+    {
+        ToolKind.Fill => ColorTarget.Fill,
+        ToolKind.TextColor => ColorTarget.Text,
+        _ => ColorTarget.Line
+    };
+    static Brush Ink(Rgb c) => new SolidColorBrush(Color.FromRgb(c.R, c.G, c.B));
+    static Border Chip(Rgb? c, bool selected = false) => new()
+    {
+        Width = 24,
+        Height = 22,
+        Margin = new(2),
+        BorderThickness = new(selected ? 3 : 1),
+        BorderBrush = selected ? Brushes.DodgerBlue : Brushes.SlateGray,
+        Background = c is { } color ? Ink(color) : Brushes.WhiteSmoke,
+        Child = c == null ? new TextBlock { Text = "╱╱", Foreground = Brushes.Gray } : null
+    };
+    public void Preview(long id, FormatNow format)
+    {
+        if (panel == null || id != stamp || list != null) return;
+        now = format;
+        foreach (var (kind, b) in buttons)
+        {
+            if (kind == ToolKind.Size) { b.Content = now.Size?.ToString("0.#", Invariant) ?? "　"; b.ToolTip = "글자 크기"; continue; }
+            if (kind == ToolKind.Font)
+            {
+                b.Content = new TextBlock
+                {
+                    Text = now.Font ?? "",
+                    Width = 95,
+                    TextTrimming = TextTrimming.CharacterEllipsis,
+                    FontFamily = string.IsNullOrWhiteSpace(now.Font) ? SystemFonts.MessageFontFamily : new FontFamily(now.Font)
+                };
+                b.ToolTip = "글꼴";
+                continue;
+            }
+            if (kind < ToolKind.TextColor) continue;
+            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            row.Children.Add(new TextBlock { Text = kind switch { ToolKind.Fill => "채우기", ToolKind.TextColor => "글자", ToolKind.Outline => "테두리", _ => "선" }, VerticalAlignment = VerticalAlignment.Center });
+            row.Children.Add(Chip(now.For(Target(kind))));
+            b.Content = row;
+        }
+        Place(panel, Bounds);
+    }
+    void CloseList()
+    {
+        refreshFonts = null;
+        outside.Stop();
+        outside.Tick -= CheckOutside;
+        lifetime?.Cancel();
+        lifetime?.Dispose();
+        lifetime = null;
+        var w = list;
+        list = null;
+        if (w == null) return;
+        w.Hide();
+        w.Close();
+    }
+    void CheckOutside(object? sender, EventArgs e)
+    {
+        if (GetAsyncKeyState(27) < 0 || (GetAsyncKeyState(1) < 0 || GetAsyncKeyState(2) < 0)
+            && list?.IsMouseOver != true && panel?.IsMouseOver != true) Collapse();
+    }
+    public CancellationToken Open(ToolKind kind)
+    {
+        CloseList();
+        if (panel == null) return new(true);
+        active = kind;
+        slideFonts = new(); docFonts = null; recentFonts = []; slideMessage = docMessage = "";
+        lifetime = new();
+        var token = lifetime.Token;
+        var w = list = Create();
+        var root = new StackPanel { Width = 270, Background = Brushes.White };
+        groups = new();
+        var input = new TextBox { MaxLength = 64, Padding = new(5), Margin = new(4) };
+        input.PreviewMouseDown += (_, _) => { w.Activate(); input.Focus(); };
+        w.PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) { e.Handled = true; Collapse(); } };
+        w.Deactivated += (_, _) => { if (list == w) Collapse(); };
+        if (kind == ToolKind.Font) FontList(root, input, token);
+        else if (kind == ToolKind.Size) SizeGrid(root, input, token);
+        else if (kind >= ToolKind.TextColor)
+        {
+            var target = Target(kind);
+            var color = now.For(target);
+            var header = new DockPanel();
+            header.Children.Add(Chip(color));
+            input.Text = color?.ToString() ?? "";
+            input.ToolTip = "HEX 색 입력";
+            input.KeyDown += (_, e) =>
+            {
+                if (e.Key != Key.Enter) return;
+                if (ColorText.TryParseHex(input.Text) is { } c) Submit(new ColorChange(target, c));
+                else input.BorderBrush = Brushes.Red;
+            };
+            header.Children.Add(input);
+            root.Children.Add(header);
+            if (target != ColorTarget.Text)
+            {
+                var none = new Button { Content = "없음", Margin = new(4) };
+                none.Click += (_, _) => Submit(new ColorChange(target, null));
+                root.Children.Add(none);
+            }
+        }
+        root.Children.Add(groups);
+        w.Content = new Border
+        {
+            BorderBrush = Brushes.LightSteelBlue,
+            BorderThickness = new(1),
+            Padding = new(8),
+            Background = Brushes.White,
+            Child = new ScrollViewer { Content = root, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = Math.Max(0, Math.Min(380, pane.Height / w.Scale - 2)) }
+        };
+        Place(w, panel.Bounds);
+        outside.Tick += CheckOutside;
+        outside.Start();
+        return token;
+    }
+    void Submit(FormatChange change)
+    {
+        if (list == null) return;
+        CloseList();
+        Apply?.Invoke(stamp, change);
+    }
+    void Heading(string name) => groups.Children.Add(new TextBlock { Text = name, Margin = new(4), Foreground = Brushes.SlateGray });
+    public void Populate(Usage slide, Usage? doc, IEnumerable<Rgb> recent, string notice, string docNotice, IEnumerable<string> fonts)
+    {
+        if (list == null || panel == null) return;
+        groups.Children.Clear();
+        if (active == ToolKind.Font)
+        {
+            slideFonts = slide; docFonts = doc; recentFonts = fonts.ToArray();
+            slideMessage = notice; docMessage = docNotice;
+            refreshFonts?.Invoke();
+            return;
+        }
+        if (active == ToolKind.Size)
+        {
+            var sizes = Palette.Sizes(slide, doc);
+            SizeSection("이 슬라이드", sizes.Slide);
+            if (notice != "") Heading(notice);
+            if (docNotice != "") Heading(docNotice);
+            SizeSection("이 문서", sizes.Document);
+            Place(list, panel.Bounds);
+            return;
+        }
+        var target = Target(active);
+        var colors = Palette.Colors(slide, doc, recent, target);
+        void Section(string name, Rgb[] values)
+        {
+            if (values.Length == 0) return;
+            Heading(name);
+            var row = new WrapPanel();
+            foreach (var value in values)
+            {
+                var b = new Button { Content = Chip(value, now.For(target) == value), ToolTip = value.ToString(), Padding = new(0), BorderThickness = new(0), Background = Brushes.White };
+                b.Click += (_, _) => Submit(new ColorChange(target, value));
+                row.Children.Add(b);
+            }
+            groups.Children.Add(row);
+        }
+        Section("이 슬라이드", colors.Slide);
+        if (notice != "") Heading(notice);
+        if (docNotice != "") Heading(docNotice);
+        Section("이 문서", colors.Document);
+        Section("최근 사용", colors.Recent);
+        Place(list, panel.Bounds);
+    }
+}

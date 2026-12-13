@@ -1,0 +1,51 @@
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Media;
+
+namespace SlideCAD.Overlay;
+
+// A borderless transparent window owned by PowerPoint's main window, so it stays just above
+// PowerPoint in z-order and minimises with it (ADR 0004). Positions are physical pixels.
+internal sealed class Surface : Window
+{
+    const int GWL_EXSTYLE = -20;
+    const int WS_EX_TRANSPARENT = 0x00000020;
+    const int WS_EX_NOACTIVATE = 0x08000000;
+    const uint SWP_NOZORDER = 0x0004;
+    const uint SWP_NOACTIVATE = 0x0010;
+
+    [DllImport("user32")] static extern int SetWindowLong(nint hwnd, int index, int value);
+    [DllImport("user32")] static extern int GetWindowLong(nint hwnd, int index);
+    [DllImport("user32")] static extern bool SetWindowPos(nint hwnd, nint after, int x, int y, int width, int height, uint flags);
+    [DllImport("user32")] static extern uint GetDpiForWindow(nint hwnd);
+
+    public nint Handle { get; }
+
+    // Device pixels per WPF unit on the monitor the window is on.
+    public double Scale => GetDpiForWindow(Handle) / 96d;
+
+    // clickThrough: every click passes to PowerPoint (the line layer). Number boxes take clicks.
+    public Surface(nint owner, bool clickThrough)
+    {
+        ShowInTaskbar = false;
+        ShowActivated = false;
+        WindowStyle = WindowStyle.None;
+        ResizeMode = ResizeMode.NoResize;
+        AllowsTransparency = true;
+        Background = Brushes.Transparent;
+        Width = 1;
+        Height = 1;
+        Handle = new WindowInteropHelper(this) { Owner = owner }.EnsureHandle();
+        if (clickThrough)
+            SetWindowLong(Handle, GWL_EXSTYLE, GetWindowLong(Handle, GWL_EXSTYLE) | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT);
+    }
+
+    public Rect Bounds { get; private set; }
+    public void Place(int x, int y, int width, int height)
+    {
+        Bounds = new(x, y, width, height);
+        if (!IsVisible) Show();
+        SetWindowPos(Handle, 0, x, y, width, height, SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+}

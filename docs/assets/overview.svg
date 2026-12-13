@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="360" viewBox="0 0 1100 360" role="img" aria-labelledby="title desc">
+  <title id="title">SlideCAD 사용 예시</title>
+  <desc id="desc">두 도형 사이의 간격을 수정하고 선택한 글자에 문서에서 쓰던 색을 적용하는 예시</desc>
+  <defs>
+    <pattern id="dots" patternUnits="userSpaceOnUse" width="20" height="20">
+      <circle cx="10" cy="10" r="1" fill="#d5e1ef"/>
+    </pattern>
+    <g id="selection" stroke="#899bb2" stroke-width="1.4" fill="white">
+      <rect width="142" height="108" fill="none"/>
+      <path d="M71 0v-22"/>
+      <circle cx="71" cy="-25" r="5"/>
+      <circle r="5"/><circle cx="71" r="5"/><circle cx="142" r="5"/>
+      <circle cy="54" r="5"/><circle cx="142" cy="54" r="5"/>
+      <circle cy="108" r="5"/><circle cx="71" cy="108" r="5"/><circle cx="142" cy="108" r="5"/>
+    </g>
+    <g id="handle">
+      <rect width="22" height="22" rx="5" fill="#4169e1"/>
+      <circle cx="8" cy="11" r="2" fill="white"/><circle cx="14" cy="11" r="2" fill="white"/>
+    </g>
+  </defs>
+  <rect width="1100" height="360" rx="18" fill="#f4f8fd"/>
+  <rect y="80" width="1100" height="260" fill="url(#dots)"/>
+  <path d="M550 34v292" stroke="#ccd9eb"/>
+  <g font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" fill="#172941">
+    <g font-size="23" font-weight="700">
+      <text x="42" y="53">숫자를 더블클릭해 간격 조절</text>
+      <text x="592" y="53">손잡이에 마우스를 올려 서식 변경</text>
+    </g>
+    <g transform="translate(46 158)">
+      <rect width="142" height="108" rx="9" fill="#2453a6"/>
+      <rect x="308" width="142" height="108" rx="9" fill="#147d83"/>
+      <use href="#selection"/><use href="#selection" x="308"/>
+      <use href="#handle" x="461" y="-33"/>
+      <g fill="white" font-size="24" font-weight="700" text-anchor="middle">
+        <text x="71" y="62">기획</text>
+        <text x="379" y="62">제작</text>
+      </g>
+      <path d="M142 43v22m0-11h166m0-11v22" stroke="#0056ca" stroke-width="2"/>
+      <rect x="171" y="33" width="108" height="42" rx="6" stroke="#0056ca" stroke-width="2" fill="white"/>
+      <text x="225" y="61" text-anchor="middle" font-size="20" font-weight="700" fill="#0056ca">1.20 cm</text>
+      <path d="M255 65l1 33 8-8 7 14 7-4-7-13 12-1z" fill="#162c4a" stroke="white" stroke-width="2" stroke-linejoin="round"/>
+    </g>
+    <g font-size="17">
+      <g fill="white" stroke="#b7c9e1" stroke-width="1.5">
+        <rect x="591" y="88" width="302" height="45" rx="6"/>
+        <path d="M734 88v45"/>
+        <rect x="794" y="89" width="98" height="43" rx="4" fill="#e3eeff" stroke="#306eda"/>
+        <rect x="814" y="140" width="245" height="191" rx="8"/>
+      </g>
+      <text x="611" y="117">맑은 고딕</text><text x="753" y="117">24</text>
+      <text x="809" y="117" fill="#0056ca" font-weight="700">글자</text>
+      <rect x="855" y="100" width="22" height="21" rx="3" fill="#2453a6"/>
+      <rect x="591" y="192" width="128" height="49" fill="#cfe1ff"/>
+      <text x="594" y="228" font-size="30" font-weight="700"><tspan fill="#2453a6">프로젝트</tspan> 일정</text>
+      <use href="#handle" x="730" y="162"/>
+      <rect x="832" y="154" width="26" height="26" rx="3" fill="#2453a6"/>
+      <text x="869" y="174">#2453A6</text>
+      <text x="832" y="207" fill="#50657e">이 슬라이드</text>
+      <text x="832" y="274" fill="#50657e">이 문서</text>
+    </g>
+    <rect x="832" y="218" width="31" height="29" rx="3" fill="#2453a6"/>
+    <rect x="875" y="218" width="31" height="29" rx="3" fill="#147d83"/>
+    <rect x="918" y="218" width="31" height="29" rx="3" fill="#172941"/>
+    <rect x="961" y="218" width="31" height="29" rx="3" fill="#7084a1"/>
+    <path d="M840 232l5 5 10-11" fill="none" stroke="white" stroke-width="2.5"/>
+    <rect x="832" y="285" width="31" height="29" rx="3" fill="#7046b7"/>
+    <rect x="875" y="285" width="31" height="29" rx="3" fill="#bd4165"/>
+    <rect x="918" y="285" width="31" height="29" rx="3" fill="#e48636"/>
+    <rect x="961" y="285" width="31" height="29" rx="3" fill="#ffca54"/>
+    <rect x="1004" y="285" width="31" height="29" rx="3" fill="#92d7c3"/>
+  </g>
+</svg>

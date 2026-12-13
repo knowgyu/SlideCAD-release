@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SlideCAD.Core/SlideCAD.Core.csproj" />
+    <Project Path="src/SlideCAD.Documents/SlideCAD.Documents.csproj" />
+    <Project Path="src/SlideCAD.Overlay/SlideCAD.Overlay.csproj" />
+    <Project Path="src/SlideCAD.PowerPoint/SlideCAD.PowerPoint.csproj" />
+    <Project Path="src/SlideCAD/SlideCAD.csproj" />
+  </Folder>
+</Solution>
