@@ -14,8 +14,8 @@
       <circle cy="108" r="5"/><circle cx="71" cy="108" r="5"/><circle cx="142" cy="108" r="5"/>
     </g>
     <g id="handle">
-      <rect width="22" height="22" rx="5" fill="#4169e1"/>
-      <circle cx="8" cy="11" r="2" fill="white"/><circle cx="14" cy="11" r="2" fill="white"/>
+      <rect width="36" height="28" rx="7" fill="#4169e1" stroke="white"/>
+      <g fill="white"><circle cx="9" cy="14" r="2.5"/><circle cx="18" cy="14" r="2.5"/><circle cx="27" cy="14" r="2.5"/></g>
     </g>
   </defs>
   <rect width="1100" height="360" rx="18" fill="#f4f8fd"/>
@@ -30,7 +30,7 @@
       <rect width="142" height="108" rx="9" fill="#2453a6"/>
       <rect x="308" width="142" height="108" rx="9" fill="#147d83"/>
       <use href="#selection"/><use href="#selection" x="308"/>
-      <use href="#handle" x="461" y="-33"/>
+      <use href="#handle" x="461" y="119"/>
       <g fill="white" font-size="24" font-weight="700" text-anchor="middle">
         <text x="71" y="62">기획</text>
         <text x="379" y="62">제작</text>
@@ -52,7 +52,7 @@
       <rect x="855" y="100" width="22" height="21" rx="3" fill="#2453a6"/>
       <rect x="591" y="192" width="128" height="49" fill="#cfe1ff"/>
       <text x="594" y="228" font-size="30" font-weight="700"><tspan fill="#2453a6">프로젝트</tspan> 일정</text>
-      <use href="#handle" x="730" y="162"/>
+      <use href="#handle" x="730" y="252"/>
       <rect x="832" y="154" width="26" height="26" rx="3" fill="#2453a6"/>
       <text x="869" y="174">#2453A6</text>
       <text x="832" y="207" fill="#50657e">이 슬라이드</text>

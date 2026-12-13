@@ -11,6 +11,7 @@ public sealed partial class Toolbar
 {
     Surface? handle, panel, list;
     Rect pane;
+    bool belowSelection;
     nint owner;
     long stamp;
     int hoverVersion;
@@ -58,35 +59,44 @@ public sealed partial class Toolbar
         owner = model.Owner;
         stamp = model.Stamp;
         pane = new(model.PaneLeft, model.PaneTop, model.PaneWidth, model.PaneHeight);
-        if (tools.Length == 0 || pane.Width < 16 || pane.Height < 16) return;
-        double right = model.Selection.Max(b => b.Left + b.Width), top = model.Selection.Min(b => b.Top);
-        if (facts.Span is { } span) { right = span.Left + span.Width; top = span.Top; }
-        int x = (int)Math.Clamp(Math.Round(model.SlideX + model.ScaleX * right) + 8, pane.Left, pane.Right - 16);
-        int y = (int)Math.Clamp(Math.Round(model.SlideY + model.ScaleY * top) - 24, pane.Top, pane.Bottom - 16);
-        while (labels.Any(r => r.IntersectsWith(new Rect(x, y, 16, 16))))
+        if (tools.Length == 0) return;
+        var box = Rect.Empty;
+        foreach (var b in model.Selection)
+            box.Union(new Rect(model.SlideX + model.ScaleX * b.Left, model.SlideY + model.ScaleY * b.Top,
+                model.ScaleX * b.Width, model.ScaleY * b.Height));
+        if (box.IsEmpty) return;
+        double? textRight = null;
+        if (facts.Span is { } span)
         {
-            if (y - 18 >= pane.Top) y -= 18;
-            else if (x - 18 >= pane.Left) x -= 18;
-            else return;
+            var text = new Rect(model.SlideX + model.ScaleX * span.Left, model.SlideY + model.ScaleY * span.Top,
+                model.ScaleX * span.Width, model.ScaleY * span.Height);
+            textRight = text.Right;
+            box.Union(text);
         }
+        var bounds = HandlePlacement.Find(pane, box, textRight, Surface.ScaleFor(owner), labels.ToArray());
+        if (bounds.IsEmpty) return;
+        belowSelection = bounds.Top > box.Bottom;
         var w = handle = Create();
         w.Cursor = Cursors.Hand;
+        var dots = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        for (int i = 0; i < 3; i++)
+            dots.Children.Add(new System.Windows.Shapes.Ellipse
+            {
+                Width = 5, Height = 5, Margin = new Thickness(2, 0, 2, 0), Fill = Brushes.White
+            });
         w.Content = new Border
         {
-            Background = Brushes.RoyalBlue,
-            CornerRadius = new(3),
-            Child = new TextBlock
-            {
-                Text = "••",
-                FontSize = 12 / w.Scale,
-                Foreground = Brushes.White,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center
-            }
+            Background = Brushes.RoyalBlue, BorderBrush = Brushes.White, BorderThickness = new(1),
+            CornerRadius = new(7), Child = dots
         };
         w.MouseEnter += async (_, _) => { int version = hoverVersion; await Task.Delay(150); if (version == hoverVersion && handle == w && w.IsMouseOver) Expand(); };
         w.MouseLeftButtonDown += (_, _) => Expand();
-        w.Place(x, y, 16, 16);
+        w.Place((int)bounds.X, (int)bounds.Y, (int)bounds.Width, (int)bounds.Height);
     }
     void Place(Surface w, Rect anchor)
     {
@@ -94,8 +104,9 @@ public sealed partial class Toolbar
         content.Measure(new Size(pane.Width / w.Scale, pane.Height / w.Scale));
         int width = (int)Math.Min(pane.Width, Math.Ceiling(content.DesiredSize.Width * w.Scale));
         int height = (int)Math.Min(pane.Height, Math.Ceiling(content.DesiredSize.Height * w.Scale));
+        bool below = w == panel && belowSelection && anchor.Bottom + height <= pane.Bottom;
         w.Place((int)Math.Clamp(anchor.Right - width, pane.Left, pane.Right - width),
-            (int)(anchor.Top - height >= pane.Top ? anchor.Top - height : Math.Min(anchor.Bottom, pane.Bottom - height)), width, height);
+            (int)(!below && anchor.Top - height >= pane.Top ? anchor.Top - height : Math.Min(anchor.Bottom, pane.Bottom - height)), width, height);
     }
     void Expand()
     {

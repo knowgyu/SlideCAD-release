@@ -72,6 +72,11 @@ public sealed partial class Toolbar
         var w = list;
         list = null;
         if (w == null) return;
+        // Detach the closed visual tree and its callbacks even if no other list opens.
+        groups = new();
+        slideFonts = new();
+        docFonts = null;
+        recentFonts = [];
         w.Hide();
         w.Close();
     }
@@ -85,12 +90,11 @@ public sealed partial class Toolbar
         CloseList();
         if (panel == null) return new(true);
         active = kind;
-        slideFonts = new(); docFonts = null; recentFonts = []; slideMessage = docMessage = "";
+        slideMessage = docMessage = "";
         lifetime = new();
         var token = lifetime.Token;
         var w = list = Create();
         var root = new StackPanel { Width = 270, Background = Brushes.White };
-        groups = new();
         var input = new TextBox { MaxLength = 64, Padding = new(5), Margin = new(4) };
         input.PreviewMouseDown += (_, _) => { w.Activate(); input.Focus(); };
         w.PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) { e.Handled = true; Collapse(); } };

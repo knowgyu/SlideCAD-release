@@ -10,8 +10,15 @@ namespace SlideCAD;
 sealed partial class App
 {
     SavedSnapshot? documentCache;
+    readonly ReadGate reads = new();
 
     async Task<(SavedValues? Values, string Notice)> GetDocument(Scene scene, CancellationToken cancel)
+    {
+        try { return await reads.Run(() => ReadSaved(scene, cancel), cancel); }
+        catch (OperationCanceledException) when (cancel.IsCancellationRequested) { return (null, ""); }
+    }
+
+    async Task<(SavedValues? Values, string Notice)> ReadSaved(Scene scene, CancellationToken cancel)
     {
         // Path + FullName only (at most two calls shared by both sections).
         var path = await link.ReadDocumentPath(scene.Stamp);

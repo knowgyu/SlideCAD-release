@@ -19,8 +19,12 @@ sealed class RecentStore
     {
         try
         {
-            var data = JsonSerializer.Deserialize<RecentStore>(File.ReadAllText(FileName));
-            if (data is { Fonts: not null, Colors: not null } && data.Colors.Values.All(v => v != null)) return data;
+            using var file = File.OpenRead(FileName);
+            if (file.Length > 32 * 1024) return new();
+            var data = JsonSerializer.Deserialize<RecentStore>(file);
+            if (data is { Fonts.Count: <= 8, Colors.Count: <= 3 }
+                && data.Fonts.All(f => f is { Length: > 0 and <= 128 })
+                && data.Colors.All(p => Enum.IsDefined(p.Key) && p.Value is { Count: <= 8 })) return data;
         }
         catch (Exception) { }
         return new();
@@ -29,7 +33,7 @@ sealed class RecentStore
     {
         if (change is ColorChange(var target, { } color))
             Colors[target] = Colors.GetValueOrDefault(target, []).Prepend(color).Distinct().Take(8).ToList();
-        else if (change is FontChange f) Fonts = Fonts.Prepend(f.Name).Distinct(StringComparer.OrdinalIgnoreCase).Take(8).ToList();
+        else if (change is FontChange f && f.Name.Length is > 0 and <= 128) Fonts = Fonts.Prepend(f.Name).Distinct(StringComparer.OrdinalIgnoreCase).Take(8).ToList();
         else return;
         try
         {
@@ -44,7 +48,7 @@ sealed partial class App
 {
     readonly Lazy<RecentStore> recent = new(RecentStore.Load);
     // Only edits made here since the last save. Never mutate the saved snapshot.
-    readonly Dictionary<(nint Window, int Slide), (Usage Values, DateTime Updated)> slides = new();
+    readonly Dictionary<(nint Window, int Slide), (PendingUsage Pending, DateTime Updated)> slides = new();
     async void Preview(long stamp) => toolbar.Preview(stamp, await link.ReadFormat(stamp));
 
     async void OpenList(Scene scene, ToolKind kind)
@@ -54,7 +58,7 @@ sealed partial class App
         var key = (scene.PowerPointWindow, scene.SlideId);
         ColorTarget target = kind switch { ToolKind.TextColor => ColorTarget.Text, ToolKind.Fill => ColorTarget.Fill, _ => ColorTarget.Line };
         var colors = recent.Value.Colors.GetValueOrDefault(target, []);
-        toolbar.Populate(slides.GetValueOrDefault(key).Values ?? new Usage(), null, colors, "", "", recent.Value.Fonts);
+        toolbar.Populate(slides.GetValueOrDefault(key).Pending?.Values ?? new Usage(), null, colors, "", "", recent.Value.Fonts);
         var (saved, notice) = await GetDocument(scene, cancel);
         if (cancel.IsCancellationRequested) return;
         var slide = saved?.Slide ?? new Usage();
@@ -62,7 +66,7 @@ sealed partial class App
         {
             var combined = new Usage();
             combined.Merge(slide);
-            combined.Merge(added.Values);
+            combined.Merge(added.Pending.Values);
             slide = combined;
         }
         string missing = saved is { Slide: null } ? "저장하면 이 슬라이드 목록이 보입니다" : "";
@@ -78,13 +82,13 @@ sealed partial class App
         {
             recent.Value.Add(change);
             var key = (scene.PowerPointWindow, scene.SlideId);
-            if (slides.Count >= 32 && !slides.ContainsKey(key)) slides.Clear();
-            var item = (Values: slides.GetValueOrDefault(key).Values ?? new Usage(), Updated: DateTime.UtcNow);
-            if (change is ColorChange(var target, { } rgb)) item.Values.Add(target, rgb);
-            else if (change is FontChange f) item.Values.Add(f.Name);
-            else if (change is SizeChange({ } size, _)) item.Values.Add(size);
-            else item = default;
-            if (item.Values != null) slides[key] = item;
+            var pending = slides.GetValueOrDefault(key).Pending ?? new PendingUsage();
+            if (pending.Remember(change))
+            {
+                if (slides.Count >= 32 && !slides.ContainsKey(key))
+                    slides.Remove(slides.MinBy(pair => pair.Value.Updated).Key);
+                slides[key] = (pending, DateTime.UtcNow);
+            }
         }
         toolbar.Result(stamp, result == ApplyResult.Applied, result == ApplyResult.SelectionChanged);
     }

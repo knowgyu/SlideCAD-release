@@ -65,6 +65,7 @@ public static class DocumentUsage
                 string parent = "", prefix = "";
                 while (tr.Read())
                 {
+                    cancel.ThrowIfCancellationRequested();
                     if (tr.NodeType != XmlNodeType.Element || tr.NamespaceURI != Drawing) continue;
                     string name = tr.LocalName;
                     if (name is "majorFont" or "minorFont") prefix = name == "majorFont" ? "+mj-" : "+mn-";
@@ -116,6 +117,9 @@ public static class DocumentUsage
         {
             if (r.NodeType != XmlNodeType.Element) continue;
             cancel.ThrowIfCancellationRequested();
+            // Stop inside a large slide, before the dictionaries can grow for the whole XML part.
+            if (usage.Fonts.Count > 512 || usage.Sizes.Count + usage.Colors.Count > 4096)
+                throw new InvalidDataException();
             int d = r.Depth;
             if (d >= stack.Length) throw new InvalidDataException();
             string name = stack[d] = r.LocalName;
@@ -141,6 +145,7 @@ public static class DocumentUsage
             Rgb? color = null;
             while (sub.Read())
             {
+                cancel.ThrowIfCancellationRequested();
                 if (sub.NodeType != XmlNodeType.Element || sub.Depth == 0) continue;
                 var v = sub["val"] ?? "";
                 if (sub.LocalName == "schemeClr")

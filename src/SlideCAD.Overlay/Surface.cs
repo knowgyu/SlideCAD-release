@@ -23,7 +23,8 @@ internal sealed class Surface : Window
     public nint Handle { get; }
 
     // Device pixels per WPF unit on the monitor the window is on.
-    public double Scale => GetDpiForWindow(Handle) / 96d;
+    public static double ScaleFor(nint hwnd) => GetDpiForWindow(hwnd) / 96d;
+    public double Scale => ScaleFor(Handle);
 
     // clickThrough: every click passes to PowerPoint (the line layer). Number boxes take clicks.
     public Surface(nint owner, bool clickThrough)
