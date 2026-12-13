@@ -8,12 +8,12 @@ public static class GapEdit
     // FR-23, FR-24: the reference shape (first in the row) never moves. An even row takes the new
     // value for every gap; otherwise only the edited gap changes and the shapes after it shift
     // together, keeping the other gaps.
-    public static ShapeChange[] Plan(Row row, int gapIndex, Length value, MeasureSystem system)
+    public static ShapeChange[] Plan(Row row, int gapIndex, Length value, MeasureSystem system, bool all = false)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(gapIndex);
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(gapIndex, row.Gaps.Count);
 
-        bool editAll = row.IsEven(system);
+        bool editAll = all || row.IsEven(system);
         bool horizontal = row.Horizontal;
         var moves = new List<ShapeChange>();
         double shift = 0;

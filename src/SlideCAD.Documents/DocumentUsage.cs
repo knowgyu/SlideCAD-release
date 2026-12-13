@@ -5,17 +5,23 @@ using SlideCAD.Core;
 
 namespace SlideCAD.Documents;
 
+public enum ReadFailure { None, NotZip, Io, TooLarge, Cancelled }
+
 public sealed record SavedValues(Usage Document, Usage? Slide);
 
 public static class DocumentUsage
 {
+    const int Limit = 32 * 1024 * 1024;
+    static bool Page(ZipArchiveEntry entry) => entry.Length <= Limit &&
+        System.Text.RegularExpressions.Regex.IsMatch(entry.FullName, @"^ppt/slides/slide[0-9]+\.xml\z");
+
     const string Drawing = "http://schemas.openxmlformats.org/drawingml/2006/main";
     static XmlReader Reader(ZipArchiveEntry entry) => XmlReader.Create(entry.Open(), new XmlReaderSettings
     {
         CloseInput = true,
         DtdProcessing = DtdProcessing.Prohibit,
         XmlResolver = null,
-        MaxCharactersInDocument = 32000000
+        MaxCharactersInDocument = Limit
     });
 
     public static Usage? Read(string path, CancellationToken cancel) => ReadSaved(path, 0, cancel)?.Document;
@@ -23,8 +29,8 @@ public static class DocumentUsage
     // SlideID stays stable when the slide order and part numbers differ.
     static ZipArchiveEntry? FindSlide(ZipArchive zip, int id, CancellationToken cancel)
     {
-        if (id <= 0 || zip.GetEntry("ppt/presentation.xml") is not { } main ||
-            zip.GetEntry("ppt/_rels/presentation.xml.rels") is not { } rels) return null;
+        if (id <= 0 || zip.GetEntry("ppt/presentation.xml") is not { Length: <= Limit } main ||
+            zip.GetEntry("ppt/_rels/presentation.xml.rels") is not { Length: <= Limit } rels) return null;
         const string relationships = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
         string? key = null;
         using (var r = Reader(main))
@@ -45,21 +51,28 @@ public static class DocumentUsage
                 links["Id"] != key || links["Type"] != relationships + "/slide" ||
                 links["TargetMode"] == "External" || links["Target"] is not { } target) continue;
             var part = target.StartsWith('/') ? target[1..] : "ppt/" + target;
-            return part.StartsWith("ppt/slides/", StringComparison.Ordinal) ? zip.GetEntry(part) : null;
+            return zip.GetEntry(part) is { } entry && Page(entry) ? entry : null;
         }
         return null;
     }
 
-    public static SavedValues? ReadSaved(string path, int slideId, CancellationToken cancel, Usage? cachedDocument = null)
+    public static SavedValues? ReadSaved(string path, int slideId, CancellationToken cancel, Usage? cachedDocument = null) =>
+        ReadSaved(path, slideId, cancel, out _, cachedDocument);
+
+    public static SavedValues? ReadSaved(string path, int slideId, CancellationToken cancel,
+        out ReadFailure failure, Usage? cachedDocument = null)
     {
+        failure = ReadFailure.None;
         try
         {
             cancel.ThrowIfCancellationRequested();
             using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            if (file.ReadByte() != 'P' || file.ReadByte() != 'K') throw new InvalidDataException();
+            file.Position = 0;
             using var zip = new ZipArchive(file, ZipArchiveMode.Read);
             var current = FindSlide(zip, slideId, cancel);
             var theme = new Dictionary<string, string>();
-            if (zip.GetEntry("ppt/theme/theme1.xml") is { } first)
+            if (zip.GetEntry("ppt/theme/theme1.xml") is { Length: <= Limit } first)
             {
                 using var tr = Reader(first);
                 string parent = "", prefix = "";
@@ -86,7 +99,7 @@ public static class DocumentUsage
                 return single.Fonts.Count > 512 || single.Sizes.Count + single.Colors.Count > 4096 ? null : single;
             }
             var selected = current == null ? null : ReadPage(current);
-            if (current != null && selected == null) return null;
+            if (current != null && selected == null) throw new OverflowException();
             if (cachedDocument != null) return new(cachedDocument, selected);
 
             var usage = new Usage();
@@ -95,19 +108,28 @@ public static class DocumentUsage
             foreach (var entry in zip.Entries)
             {
                 cancel.ThrowIfCancellationRequested();
-                if (entry == current || !entry.FullName.StartsWith("ppt/slides/", StringComparison.Ordinal) ||
-                    entry.FullName.Length != "ppt/slides/".Length + entry.Name.Length ||
-                    !entry.Name.EndsWith(".xml", StringComparison.Ordinal)) continue;
+                if (entry == current || !Page(entry)) continue;
                 using var r = Reader(entry);
                 Slide(r, theme, usage, cancel);
                 pages++;
-                if (usage.Fonts.Count > 512 || usage.Sizes.Count + usage.Colors.Count > 4096) return null;
+                if (usage.Fonts.Count > 512 || usage.Sizes.Count + usage.Colors.Count > 4096) throw new OverflowException();
             }
             return pages == 0 ? null : new(usage, selected);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or XmlException
             or ArgumentException or NotSupportedException or OperationCanceledException or OverflowException)
-        { return null; }
+        {
+            failure = e switch
+            {
+                OperationCanceledException => ReadFailure.Cancelled,
+                InvalidDataException => ReadFailure.NotZip,
+                OverflowException => ReadFailure.TooLarge,
+                IOException io when (io.HResult & 65535) is 32 or 33 => ReadFailure.None,
+                IOException or UnauthorizedAccessException => ReadFailure.Io,
+                _ => ReadFailure.None
+            };
+            return null;
+        }
     }
 
     static void Slide(XmlReader r, Dictionary<string, string> theme, Usage usage, CancellationToken cancel)
@@ -119,7 +141,7 @@ public static class DocumentUsage
             cancel.ThrowIfCancellationRequested();
             // Stop inside a large slide, before the dictionaries can grow for the whole XML part.
             if (usage.Fonts.Count > 512 || usage.Sizes.Count + usage.Colors.Count > 4096)
-                throw new InvalidDataException();
+                throw new OverflowException();
             int d = r.Depth;
             if (d >= stack.Length) throw new InvalidDataException();
             string name = stack[d] = r.LocalName;

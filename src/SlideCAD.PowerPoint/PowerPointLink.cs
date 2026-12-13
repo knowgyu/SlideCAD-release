@@ -105,6 +105,7 @@ public sealed partial class PowerPointLink : IDisposable
 
     void Unsubscribe()
     {
+        cachedTable = null; cachedGrid = null;
         selectedRange = null; selectedText = null; presentation = null;
         cachedWindow = null;
         cachedShapes = [];

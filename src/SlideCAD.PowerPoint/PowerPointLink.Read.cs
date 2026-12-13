@@ -60,6 +60,7 @@ public sealed partial class PowerPointLink
             extraCalls += 2;
             allText = range.TextFrame.HasText == MsoTriState.msoTrue;
         }
+        bool table = false;
         var boxes = ImmutableArray.CreateBuilder<ShapeBox>(count);
         for (int i = 0; i < count; i++)
         {
@@ -73,7 +74,7 @@ public sealed partial class PowerPointLink
                 extraCalls += 2;
                 text = shape.TextFrame.HasText == MsoTriState.msoTrue;
             }
-            var kind = count == 1 ? KindOf(shape, type) : type == MsoShapeType.msoLine ? ShapeKind.Line : ShapeKind.Box;
+            var kind = count == 1 ? KindOf(shape, type, out table) : type == MsoShapeType.msoLine ? ShapeKind.Line : ShapeKind.Box;
             boxes.Add(new ShapeBox(shape.Id, shape.Left, shape.Top, shape.Width, shape.Height, shape.Rotation, kind));
             bool unsupported = !SupportsText(type) && type != MsoShapeType.msoLine;
             facts[i] = new(boxes[i] with { Kind = kind }, text, unsupported);
@@ -83,11 +84,13 @@ public sealed partial class PowerPointLink
         var slide = (P.Slide)window.View.Slide; // v1 View + Slide, reuse SlideID below for file lookup.
         int currentSlide = slide.SlideID;
         TextSpan? span = null;
+        P.TextRange? cellText = null;
         selectedText = null;
         // Reuse the selected range at expansion. Never materialize TextRange on empty auto-shapes.
         if (count == 1 && selectionType == P.PpSelectionType.ppSelectionText)
         {
             var tr = selection.TextRange;
+            if (table) cellText = tr;
             int length = tr.Length; // 2 including Selection.TextRange
             extraCalls += 2;
             if (length > 0)
@@ -102,9 +105,12 @@ public sealed partial class PowerPointLink
             extraCalls += 2;
             selectedText = range.TextFrame.TextRange;
         }
-        var info = new SelectionFacts(span == null ? SelectionMode.Shapes : SelectionMode.TextPart, facts, span);
+        if (table && span != null)
+            span = span with { Left = span.Left + selected[0].Left, Top = span.Top + selected[0].Top };
+        var info = new SelectionFacts(span == null ? SelectionMode.Shapes : SelectionMode.TextPart, facts, span, table ? selected[0] : null);
+        info = ReadTable(info, cellText, currentSlide, hwnd);
         Metrics.Log("Facts", count, Stopwatch.GetElapsedTime(started).TotalMilliseconds, extraCalls);
-        bool changed = last == null
+        bool changed = last == null || last.Facts.TableRange != info.TableRange || last.Facts.Table != info.Table
             // Formatting can change bounds without changing the selected characters.
             || last.Facts.Span?.Start != span?.Start || last.Facts.Span?.Length != span?.Length
             || !last.Facts.Shapes.SequenceEqual(facts)
@@ -156,11 +162,16 @@ public sealed partial class PowerPointLink
     static bool SupportsText(MsoShapeType t) => t is MsoShapeType.msoAutoShape or MsoShapeType.msoTextBox
         or MsoShapeType.msoFreeform or MsoShapeType.msoPlaceholder or MsoShapeType.msoTextEffect;
 
-    static ShapeKind KindOf(P.Shape shape, MsoShapeType type)
+    static ShapeKind KindOf(P.Shape shape, MsoShapeType type, out bool table)
     {
         const MsoTriState Yes = MsoTriState.msoTrue;
 
-        if (type == MsoShapeType.msoGroup || shape.HasTable == Yes || shape.HasChart == Yes || shape.HasSmartArt == Yes)
+        // Reuse the existing HasTable query (FR-114, 0 additional calls).
+        // AutoShapes, lines and text boxes cannot be tables, charts or SmartArt.
+        // Skip three cross-process probes on this common path.
+        bool simple = type is MsoShapeType.msoAutoShape or MsoShapeType.msoTextBox or MsoShapeType.msoLine;
+        table = !simple && type != MsoShapeType.msoGroup && shape.HasTable == Yes;
+        if (type == MsoShapeType.msoGroup || table || !simple && (shape.HasChart == Yes || shape.HasSmartArt == Yes))
             return ShapeKind.Frame;
         if (type == MsoShapeType.msoLine || shape.Connector == Yes)
         {

@@ -1,3 +1,4 @@
+using static SlideCAD.Overlay.Theme;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
@@ -29,14 +30,20 @@ internal sealed class Surface : Window
     // clickThrough: every click passes to PowerPoint (the line layer). Number boxes take clicks.
     public Surface(nint owner, bool clickThrough)
     {
+        FontFamily = Face;
+        FontSize = Body;
+        Foreground = TextInk;
+        UseLayoutRounding = true;
+        SnapsToDevicePixels = true;
+        TextOptions.SetTextFormattingMode(this, TextFormattingMode.Display);
         ShowInTaskbar = false;
         ShowActivated = false;
         WindowStyle = WindowStyle.None;
         ResizeMode = ResizeMode.NoResize;
         AllowsTransparency = true;
-        Background = Brushes.Transparent;
-        Width = 1;
-        Height = 1;
+        Background = Clear;
+        Width = StrokeWidth;
+        Height = StrokeWidth;
         Handle = new WindowInteropHelper(this) { Owner = owner }.EnsureHandle();
         if (clickThrough)
             SetWindowLong(Handle, GWL_EXSTYLE, GetWindowLong(Handle, GWL_EXSTYLE) | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT);

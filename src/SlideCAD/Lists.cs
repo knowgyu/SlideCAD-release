@@ -58,19 +58,17 @@ sealed partial class App
         var key = (scene.PowerPointWindow, scene.SlideId);
         ColorTarget target = kind switch { ToolKind.TextColor => ColorTarget.Text, ToolKind.Fill => ColorTarget.Fill, _ => ColorTarget.Line };
         var colors = recent.Value.Colors.GetValueOrDefault(target, []);
-        toolbar.Populate(slides.GetValueOrDefault(key).Pending?.Values ?? new Usage(), null, colors, "", "", recent.Value.Fonts);
-        var (saved, notice) = await GetDocument(scene, cancel);
-        if (cancel.IsCancellationRequested) return;
-        var slide = saved?.Slide ?? new Usage();
-        if (slides.TryGetValue(key, out var added))
+        void Show(SlideCAD.Documents.SavedValues? saved, string notice)
         {
-            var combined = new Usage();
-            combined.Merge(slide);
-            combined.Merge(added.Pending.Values);
-            slide = combined;
+            if (cancel.IsCancellationRequested) return;
+            var pending = slides.GetValueOrDefault(key).Pending;
+            var slide = pending?.Combine(saved?.Slide) ?? saved?.Slide ?? new Usage();
+            var document = pending?.Combine(saved?.Document) ?? saved?.Document;
+            string missing = saved is { Slide: null } ? "저장하면 이 슬라이드 목록이 보입니다" : "";
+            toolbar.Populate(slide, document, colors, missing, notice, recent.Value.Fonts);
         }
-        string missing = saved is { Slide: null } ? "저장하면 이 슬라이드 목록이 보입니다" : "";
-        toolbar.Populate(slide, saved?.Document, colors, missing, notice, recent.Value.Fonts);
+        var (saved, notice) = await GetDocument(scene, cancel, Show);
+        Show(saved, notice);
     }
     async void ApplyFormat(long stamp, FormatChange change)
     {

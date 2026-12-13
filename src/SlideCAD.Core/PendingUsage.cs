@@ -8,6 +8,14 @@ public sealed class PendingUsage
     readonly Queue<string> fonts = new();
     readonly Queue<double> sizes = new();
 
+    public Usage Combine(Usage? saved)
+    {
+        var result = new Usage { Pending = Values };
+        if (saved != null) result.Merge(saved);
+        result.Merge(Values);
+        return result;
+    }
+
     public bool Remember(FormatChange change)
     {
         switch (change)

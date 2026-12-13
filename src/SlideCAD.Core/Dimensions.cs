@@ -1,6 +1,6 @@
 namespace SlideCAD.Core;
 
-public enum Measure { Gap, Width, Height, Diameter, Length, Left, Top }
+public enum Measure { Gap, Width, Height, Diameter, Length, Left, Top, Offset, RowGap, Angle, ColumnWidth, RowHeight }
 
 // One number on screen, in slide points. The line runs along one axis from Start to End at Cross
 // on the other axis. Offset moves it a fixed screen distance off the shape (+1 down or right,
@@ -9,7 +9,7 @@ public enum Measure { Gap, Width, Height, Diameter, Length, Left, Top }
 // each part -1, 0 or +1, the number moves from its point so the shape does not run through it.
 public sealed record Dimension(
     Measure Measure, int Index, bool Horizontal, double Start, double End, double Cross, int Offset, Length Value, bool Editable,
-    (int X, int Y) Beside = default)
+    (int X, int Y) Beside = default, int Band = 0, double Guide = 0, int Edge = 0)
 {
     // A zero distance has no line, only the number.
     public bool DrawLine => End > Start;
@@ -17,7 +17,10 @@ public sealed record Dimension(
     // The number moves beside the line when the line is shorter than the label.
     public bool Outside(double labelSpan) => DrawLine && End - Start < labelSpan;
 
-    public string Text(MeasureSystem system) => (Measure == Measure.Diameter ? "⌀" : "") + LengthText.Format(Value, system);
+    public string Text(MeasureSystem system) =>
+        Measure == Measure.Angle ? FormattableString.Invariant($"∠ {Value.Pt:F1}°") :
+        Measure == Measure.Offset ? (Horizontal ? "↔ " : "↕ ") + LengthText.Filter(LengthText.Format(Value, system)) :
+        (Measure == Measure.Diameter ? "⌀" : "") + LengthText.Format(Value, system);
 }
 
 public static class Dimensions
@@ -27,13 +30,19 @@ public static class Dimensions
 
     // FR-04, FR-06, FR-07, FR-10: one shape shows its size and slide position, two or more show
     // the gaps of their row. Anything else shows nothing.
-    public static Dimension[] For(IReadOnlyList<ShapeBox> selection)
+    public static Dimension[] For(IReadOnlyList<ShapeBox> selection, MeasureSystem units = MeasureSystem.Metric)
     {
         if (selection.Count == 1) return ForShape(selection[0]);
-        if (Row.TryFrom(selection) is not { } row) return [];
-        var lines = DimensionLayout.For(row);
-        return lines.Select((line, i) =>
-            new Dimension(Measure.Gap, i, row.Horizontal, line.Start, line.End, line.Cross, 0, row.Gaps[i], true)).ToArray();
+        if (Row.TryFrom(selection) is { } row) return ForRow(row,0).ToArray();
+        if (Grid.TryFrom(selection) is not { } grid) return [];
+        return grid.Rows.SelectMany(ForRow).Concat(Lines(grid.Bands,Measure.RowGap,0)).ToArray();
+
+        IEnumerable<Dimension> ForRow(Row r, int band) =>
+            Lines(r,Measure.Gap,band).Concat(Offsets.For(r,units).Select(d => d with { Band=band }));
+
+        static IEnumerable<Dimension> Lines(Row r, Measure kind, int band) =>
+            DimensionLayout.For(r).Select((line,i) => new Dimension(kind,i,r.Horizontal,line.Start,
+                line.End,line.Cross,0,r.Gaps[i],true,Band:band));
     }
 
     // FR-18: size below and to the right of the shape, position from the slide's left and top edges.
@@ -56,6 +65,9 @@ public static class Dimensions
                 : box.Width == 0 ? (1, 0)
                 : box.Kind == ShapeKind.RisingLine ? (-1, -1) : (1, -1);
             size.Add(new Dimension(Measure.Length, 0, true, middleX, middleX, middleY, 0, length, true, beside));
+            if (box.Width > 0 && box.Height > 0)
+                size.Add(new(Measure.Angle,0,true,middleX,middleX,middleY,0,
+                    new(Math.Atan2(box.Height,box.Width)*180/Math.PI),false,beside));
         }
         else if (box.Kind == ShapeKind.Oval && Math.Abs(box.Width - box.Height) < RoundTolerance)
         {

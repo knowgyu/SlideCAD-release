@@ -30,12 +30,16 @@ public static partial class Palette
         HashSet<string> seen = new(StringComparer.OrdinalIgnoreCase);
         string[] First(IEnumerable<string> names, int limit) => names.Select(n => canonical?.Invoke(n) ?? n).Where(seen.Add).Take(limit).ToArray();
         string[] Top(Usage u) => First(u.Fonts.OrderByDescending(p => p.Value).Select(p => p.Key), 10);
-        return new(Top(slide), doc == null ? [] : Top(doc), First(recent, 8));
+        var first = Top(slide);
+        if (doc?.Pending is { } pending) seen.ExceptWith(pending.Fonts.Keys.Select(n => canonical?.Invoke(n) ?? n));
+        return new(first, doc == null ? [] : Top(doc), First(recent, 8));
     }
     public static Sections<double> Sizes(Usage slide, Usage? doc)
     {
         HashSet<double> seen = [];
         double[] Top(Usage u) => u.Sizes.Keys.Order().Where(seen.Add).Take(12).ToArray();
-        return new(Top(slide), doc == null ? [] : Top(doc), []);
+        var first = Top(slide);
+        if (doc?.Pending is { } pending) seen.ExceptWith(pending.Sizes.Keys);
+        return new(first, doc == null ? [] : Top(doc), []);
     }
 }

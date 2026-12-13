@@ -1,6 +1,5 @@
 using System;
 using System.Drawing;
-using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
 using Forms = System.Windows.Forms;
 
@@ -9,10 +8,6 @@ namespace SlideCAD;
 // FR-50, FR-51: the tray icon is SlideCAD's only UI. Left click toggles; the menu has three items.
 sealed partial class App
 {
-    static readonly Color ActiveBlue = Color.FromArgb(0, 86, 202);
-
-    [DllImport("user32")] static extern bool DestroyIcon(nint hicon);
-
     Forms.NotifyIcon? tray;     // read by tests/Smoke
     bool on = true;
 
@@ -20,8 +15,8 @@ sealed partial class App
 
     void Tray()
     {
-        var onIcon = DrawIcon(active: true);
-        var offIcon = DrawIcon(active: false);
+        var onIcon = TrayIcon(active: true);
+        var offIcon = TrayIcon(active: false);
         var menu = new Forms.ContextMenuStrip();
         var toggle = menu.Items.Add("끄기");
         tray = new Forms.NotifyIcon { Icon = onIcon, ContextMenuStrip = menu, Visible = true, Text = "SlideCAD" };
@@ -56,6 +51,7 @@ sealed partial class App
         Exit += (_, _) =>
         {
             Microsoft.Win32.SystemEvents.UserPreferenceChanged -= OnPreferenceChanged;
+            python.Dispose();
             tray.Dispose();
             menu.Dispose();
             onIcon.Dispose();
@@ -71,22 +67,14 @@ sealed partial class App
             if (on && latest != null) RenderScene(latest);
         });
 
-    // A small dimension mark: blue when on, grey when off.
-    static Icon DrawIcon(bool active)
+    [DllImport("user32")] static extern uint GetDpiForSystem();
+
+    static Icon TrayIcon(bool active)
     {
-        using var bitmap = new Bitmap(32, 32);
-        using (var g = Graphics.FromImage(bitmap))
-        {
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.Clear(active ? ActiveBlue : Color.Gray);
-            using var pen = new Pen(active ? Color.White : Color.LightGray, 3);
-            g.DrawLine(pen, 5, 16, 27, 16);
-            g.DrawLine(pen, 6, 7, 6, 25);
-            g.DrawLine(pen, 26, 7, 26, 25);
-        }
-        var handle = bitmap.GetHicon();
-        using var icon = Icon.FromHandle(handle);
-        try { return (Icon)icon.Clone(); }
-        finally { DestroyIcon(handle); }
+        var name = active ? "SlideCAD.ico" : "SlideCAD-off.ico";
+        using var stream = typeof(App).Assembly.GetManifestResourceStream("SlideCAD.Assets." + name)!;
+        int size = (int)Math.Round(16 * GetDpiForSystem()/96d);
+        using var icon = new Icon(stream, size, size);
+        return (Icon)icon.Clone();
     }
 }

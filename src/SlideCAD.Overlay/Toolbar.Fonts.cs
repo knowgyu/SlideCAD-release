@@ -1,3 +1,4 @@
+using static SlideCAD.Overlay.Theme;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
@@ -19,7 +20,7 @@ public sealed partial class Toolbar
         var row = new DockPanel();
         Button Step(int dir)
         {
-            var button = new Button { Content = dir < 0 ? "−" : "+", Width = 36, Margin = new(4) };
+            var button = new Button { Content = dir < 0 ? "−" : "+", Width = HandleWidth, Margin = new(Radius) };
             button.Click += (_, _) => Submit(new SizeChange(null, dir));
             return button;
         }
@@ -33,7 +34,7 @@ public sealed partial class Toolbar
         {
             if (e.Key != Key.Enter) return;
             if (FontSizes.TryParse(input.Text) is { } n) Submit(new SizeChange(n));
-            else input.BorderBrush = Brushes.Red;
+            else input.BorderBrush = Theme.Ink;
         };
         input.PreviewMouseWheel += async (_, e) =>
         {
@@ -59,11 +60,12 @@ public sealed partial class Toolbar
             var b = new Button
             {
                 Content = n.ToString("0.##", Invariant),
-                Width = 56,
-                Padding = new(2),
-                Margin = new(2),
-                Background = now.Size == n ? Brushes.LightSkyBlue : Brushes.White
+                Width = SizeWidth,
+                Padding = new(DotMargin),
+                Margin = new(DotMargin),
+                BorderBrush = Accent
             };
+            if (now.Size == n) b.Background = Press;
             b.Click += (_, _) => Submit(new SizeChange(n));
             grid.Children.Add(b);
         }
@@ -81,13 +83,18 @@ public sealed partial class Toolbar
     {
         input.ToolTip = "글꼴 검색";
         root.Children.Add(input);
-        var box = new ListBox { Height = 285, DisplayMemberPath = "Title", BorderThickness = new(0) };
+        var box = new ListBox { Height = FontRows, DisplayMemberPath = "Title", BorderThickness = new(0) };
         VirtualizingPanel.SetIsVirtualizing(box, true);
+        VirtualizingPanel.SetCacheLength(box, new VirtualizationCacheLength(0));
         VirtualizingPanel.SetVirtualizationMode(box, VirtualizationMode.Recycling);
         var style = new Style(typeof(ListBoxItem));
+        style.Setters.Add(new Setter(Control.TemplateProperty, Template(typeof(ListBoxItem))));
+        style.Setters.Add(new Setter(Control.BackgroundProperty, Paper));
+        style.Triggers.Add(new Trigger { Property = UIElement.IsEnabledProperty, Value = false,
+            Setters = { new Setter(Control.ForegroundProperty, HintText), new Setter(Control.FontSizeProperty, HintSize) } });
         style.Setters.Add(new Setter(Control.FontFamilyProperty, new Binding("Name")));
         style.Setters.Add(new Setter(UIElement.IsEnabledProperty, new Binding("Available")));
-        style.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(6, 4, 6, 4)));
+        style.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(CellRadius, Radius, CellRadius, Radius)));
         box.ItemContainerStyle = style;
         root.Children.Add(box);
         void Choose(FontRow row)
@@ -140,6 +147,7 @@ public sealed partial class Toolbar
             var p = Palette.Fonts(slideFonts, docFonts, recentFonts, Canonical);
             Section("이 슬라이드", p.Slide);
             if (slideMessage != "") rows.Add(new(slideMessage, "Malgun Gothic", false));
+            seen.ExceptWith(p.Document);
             Section("이 문서", p.Document);
             if (docMessage != "") rows.Add(new(docMessage, "Malgun Gothic", false));
             Section("최근 사용", p.Recent);

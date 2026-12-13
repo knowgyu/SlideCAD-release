@@ -4,10 +4,12 @@ public static class Edits
 {
     // FR-23, FR-28: what to write to PowerPoint when the number of `dimension` becomes `value`.
     // Sizes keep the top-left corner, like PowerPoint's Size box: only Width or Height is written.
-    public static ShapeChange[] Plan(IReadOnlyList<ShapeBox> selection, Dimension dimension, Length value, MeasureSystem system)
+    public static ShapeChange[] Plan(IReadOnlyList<ShapeBox> selection, Dimension dimension, Length value, MeasureSystem system, bool all = false)
     {
+        if (dimension.Measure is Measure.Gap or Measure.RowGap && Grid.TryFrom(selection) is { } grid)
+            return GridEdit.Plan(grid, dimension, value, system, all);
         if (dimension.Measure == Measure.Gap)
-            return GapEdit.Plan(Row.TryFrom(selection)!, dimension.Index, value, system);
+            return GapEdit.Plan(Row.TryFrom(selection)!, dimension.Index, value, system, all);
 
         var box = selection.Single();
         double v = value.Pt;
@@ -49,7 +51,8 @@ public static class Edits
                 && c.Width is not < 0 && c.Height is not < 0);
         }
 
-        if (Row.TryFrom(selection) is not { } row) return false;
+        if (Row.TryFrom(selection) is not { } row)
+            return Grid.TryFrom(selection) is { } grid && GridEdit.Check(grid, changes);
         var movable = row.Boxes.Skip(1).Select(b => b.Key).ToHashSet();
         return changes.All(c =>
             movable.Contains(c.Key) && c.Width == null && c.Height == null

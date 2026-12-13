@@ -22,6 +22,7 @@ public static class ColorText
 
 public sealed class Usage
 {
+    internal Usage? Pending { get; init; }
     public Dictionary<string, int> Fonts { get; } = new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<double, int> Sizes { get; } = new();
     public Dictionary<(ColorTarget Target, Rgb Value), int> Colors { get; } = new();
@@ -52,6 +53,9 @@ public static partial class Palette
         HashSet<Rgb> seen = [];
         Rgb[] Top(Usage u, int n) => u.Colors.Where(p => p.Key.Target == target).OrderByDescending(p => p.Value)
             .Select(p => p.Key.Value).Where(seen.Add).Take(n).ToArray();
-        return new(Top(slide, 10), doc == null ? [] : Top(doc, 16), recent.Where(seen.Add).Take(8).ToArray());
+        var first = Top(slide, 10);
+        if (doc?.Pending is { } pending)
+            seen.ExceptWith(pending.Colors.Keys.Where(k => k.Target == target).Select(k => k.Value));
+        return new(first, doc == null ? [] : Top(doc, 16), recent.Where(seen.Add).Take(8).ToArray());
     }
 }

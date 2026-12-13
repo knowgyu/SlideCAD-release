@@ -28,7 +28,7 @@ sealed partial class App : Application
     {
         // FR-44: one SlideCAD per user session; a second launch just exits.
         using var instance = new Mutex(true, @"Local\SlideCAD.v1", out bool first);
-        if (!first) return;
+        if (!first && !Host.TakeOver(instance)) return;
 
         // NFR-11: an error ends SlideCAD only, after a log line.
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
@@ -40,9 +40,13 @@ sealed partial class App : Application
         app.toolbar.Expanded += app.Preview;
         app.toolbar.Apply += app.ApplyFormat;
         app.toolbar.Click += app.Tool;
+        app.toolbar.Equalize += app.Equalize;
         app.overlay.Commit += app.ApplyEdit;
         app.link.SceneChanged += app.RenderScene;
         app.Tray();
+        using var host = new Host(
+            () => app.tray?.ShowBalloonTip(5000, "SlideCAD", "SlideCAD가 이미 실행 중입니다", System.Windows.Forms.ToolTipIcon.None),
+            () => { app.overlay.Hide(); app.Shutdown(); });
         app.link.Start();
         app.DispatcherUnhandledException += (_, e) =>
         {
@@ -51,6 +55,16 @@ sealed partial class App : Application
             app.Shutdown(1);
         };
         app.Run();
+    }
+
+    async void Equalize(long stamp, bool column, Length? value)
+    {
+        if (latest is not { Visible:true, Facts.Table: { } grid, Facts.TableRange: { Merged:false } range } scene ||
+            scene.Stamp != stamp) return;
+        var plan = TableEdit.Plan(grid,column,range,value);
+        if (plan.Length == 0) { toolbar.Result(stamp,true,false); return; }
+        var result = await link.Apply(stamp,plan);
+        toolbar.Result(stamp,result.Result == ApplyResult.Applied,result.Result == ApplyResult.SelectionChanged);
     }
 
     async void Tool(long stamp, ToolKind kind)
@@ -62,11 +76,30 @@ sealed partial class App : Application
         toolbar.Result(stamp, result == ApplyResult.Applied, result == ApplyResult.SelectionChanged);
     }
 
-    async void ApplyEdit(OverlayModel request, int index, Length value)
+    async void ApplyEdit(OverlayModel request, int index, Length value, bool all)
     {
-        var changes = Edits.Plan(request.Selection, request.Dimensions[index], value, request.Units);
+        if (request.Dimensions[index].Measure is Measure.ColumnWidth or Measure.RowHeight)
+        {
+            if (latest?.Stamp != request.Stamp || latest.Facts.Table is not { } grid)
+            {
+                overlay.Result(request,false,true);
+                return;
+            }
+            var dimension = request.Dimensions[index];
+            var plan = TableEdit.Plan(grid,dimension.Measure == Measure.ColumnWidth,dimension.Index,value);
+            if (plan.Length == 0)
+            {
+                overlay.Result(request,value.Pt > 0,false);
+                return;
+            }
+            var table = await link.Apply(request.Stamp,plan);
+            if (table.Clamped is double actual) overlay.Clamped(request,new(actual));
+            else overlay.Result(request,table.Result == ApplyResult.Applied,table.Result == ApplyResult.SelectionChanged);
+            return;
+        }
+        var changes = Edits.Plan(request.Selection, request.Dimensions[index], value, request.Units, all);
         var result = await link.Apply(new ApplyRequest(request.Stamp, changes));
-        overlay.Result(request, result == ApplyResult.Applied, result == ApplyResult.SelectionChanged);
+        overlay.Result(request, result == ApplyResult.Applied, result == ApplyResult.SelectionChanged, changes);
     }
 
     void RenderScene(Scene scene)
@@ -79,7 +112,8 @@ sealed partial class App : Application
         }
         latest = scene;
         toolbar.Hide();
-        var dimensions = Dimensions.For(scene.Selection);
+        var units = MeasureUnits();
+        var dimensions = scene.Facts.Table?.Dimensions(scene.Facts.TableRange) ?? Dimensions.For(scene.Selection, units);
         // A busy PowerPoint must not close an open input box.
         if (scene.State == LinkState.Busy && overlay.Editing) return;
         if (!scene.Visible)
@@ -94,9 +128,9 @@ sealed partial class App : Application
             scene.PowerPointWindow,
             pane.Left, pane.Top, pane.Right - pane.Left, pane.Bottom - pane.Top,
             slide.X, slide.Y, slide.ScaleX, slide.ScaleY,
-            scene.Selection, dimensions, MeasureUnits(), scene.Stamp);
-        if (dimensions.Length == 0) overlay.Hide(); else overlay.Show(model);
-        toolbar.Show(model, scene.Facts, overlay.Labels);
+            scene.Selection, dimensions, units, scene.Stamp);
+        toolbar.Show(model, scene.Facts, []);
+        if (dimensions.Length == 0) overlay.Hide(); else overlay.Show(model with { Handle = toolbar.Bounds });
         Metrics.Log("Draw", scene.Selection.Length, Stopwatch.GetElapsedTime(scene.Started).TotalMilliseconds);
     }
 

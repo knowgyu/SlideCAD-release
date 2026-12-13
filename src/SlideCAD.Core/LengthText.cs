@@ -11,6 +11,21 @@ public readonly record struct Length(double Pt);
 
 public static partial class LengthText
 {
+    public static string Filter(string text, bool hasPoint = false)
+    {
+        var result = new System.Text.StringBuilder();
+        foreach (char c in text)
+        {
+            if (char.IsAsciiDigit(c)) result.Append(c);
+            else if (!hasPoint && c is '.' or ',')
+            {
+                result.Append('.');
+                hasPoint = true;
+            }
+        }
+        return result.ToString();
+    }
+
     const double PointsPerInch = 72;
     const double PointsPerCm = 72 / 2.54;
     const double PointsPerMm = 72 / 25.4;

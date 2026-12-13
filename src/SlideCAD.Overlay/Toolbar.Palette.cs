@@ -1,3 +1,4 @@
+using static SlideCAD.Overlay.Theme;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -23,16 +24,17 @@ public sealed partial class Toolbar
         ToolKind.TextColor => ColorTarget.Text,
         _ => ColorTarget.Line
     };
-    static Brush Ink(Rgb c) => new SolidColorBrush(Color.FromRgb(c.R, c.G, c.B));
+    static Brush Ink(Rgb c) => Swatch(c);
     static Border Chip(Rgb? c, bool selected = false) => new()
     {
-        Width = 24,
-        Height = 22,
-        Margin = new(2),
-        BorderThickness = new(selected ? 3 : 1),
-        BorderBrush = selected ? Brushes.DodgerBlue : Brushes.SlateGray,
-        Background = c is { } color ? Ink(color) : Brushes.WhiteSmoke,
-        Child = c == null ? new TextBlock { Text = "╱╱", Foreground = Brushes.Gray } : null
+        Width = Badge,
+        CornerRadius = new(Radius),
+        Height = Badge,
+        Margin = new(DotMargin),
+        BorderThickness = new(selected ? Outline : StrokeWidth),
+        BorderBrush = selected ? Accent : HintText,
+        Background = c is { } color ? Ink(color) : Hover,
+        Child = c == null ? new TextBlock { Text = "╱╱", Foreground = HintText } : null
     };
     public void Preview(long id, FormatNow format)
     {
@@ -46,14 +48,14 @@ public sealed partial class Toolbar
                 b.Content = new TextBlock
                 {
                     Text = now.Font ?? "",
-                    Width = 95,
+                    Width = PreviewWidth,
                     TextTrimming = TextTrimming.CharacterEllipsis,
                     FontFamily = string.IsNullOrWhiteSpace(now.Font) ? SystemFonts.MessageFontFamily : new FontFamily(now.Font)
                 };
                 b.ToolTip = "글꼴";
                 continue;
             }
-            if (kind < ToolKind.TextColor) continue;
+            if (kind < ToolKind.TextColor || kind is ToolKind.EqualWidth or ToolKind.EqualHeight) continue;
             var row = new StackPanel { Orientation = Orientation.Horizontal };
             row.Children.Add(new TextBlock { Text = kind switch { ToolKind.Fill => "채우기", ToolKind.TextColor => "글자", ToolKind.Outline => "테두리", _ => "선" }, VerticalAlignment = VerticalAlignment.Center });
             row.Children.Add(Chip(now.For(Target(kind))));
@@ -94,8 +96,9 @@ public sealed partial class Toolbar
         lifetime = new();
         var token = lifetime.Token;
         var w = list = Create();
-        var root = new StackPanel { Width = 270, Background = Brushes.White };
-        var input = new TextBox { MaxLength = 64, Padding = new(5), Margin = new(4) };
+        StyleWindow(w);
+        var root = new StackPanel { Width = ListWidth, Background = Paper };
+        var input = new TextBox { MaxLength = 64, Padding = new(Pad), Margin = new(Radius) };
         input.PreviewMouseDown += (_, _) => { w.Activate(); input.Focus(); };
         w.PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) { e.Handled = true; Collapse(); } };
         w.Deactivated += (_, _) => { if (list == w) Collapse(); };
@@ -113,13 +116,13 @@ public sealed partial class Toolbar
             {
                 if (e.Key != Key.Enter) return;
                 if (ColorText.TryParseHex(input.Text) is { } c) Submit(new ColorChange(target, c));
-                else input.BorderBrush = Brushes.Red;
+                else input.BorderBrush = Theme.Ink;
             };
             header.Children.Add(input);
             root.Children.Add(header);
             if (target != ColorTarget.Text)
             {
-                var none = new Button { Content = "없음", Margin = new(4) };
+                var none = new Button { Content = "없음", Margin = new(Radius) };
                 none.Click += (_, _) => Submit(new ColorChange(target, null));
                 root.Children.Add(none);
             }
@@ -127,11 +130,12 @@ public sealed partial class Toolbar
         root.Children.Add(groups);
         w.Content = new Border
         {
-            BorderBrush = Brushes.LightSteelBlue,
-            BorderThickness = new(1),
-            Padding = new(8),
-            Background = Brushes.White,
-            Child = new ScrollViewer { Content = root, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = Math.Max(0, Math.Min(380, pane.Height / w.Scale - 2)) }
+            BorderBrush = BorderInk,
+            BorderThickness = Pixel(w.Scale),
+            CornerRadius = new(PanelRadius),
+            Padding = new(Gap),
+            Background = Paper,
+            Child = new ScrollViewer { Content = root, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = Math.Max(0, Math.Min(ListHeight, pane.Height / w.Scale - 2)) }
         };
         Place(w, panel.Bounds);
         outside.Tick += CheckOutside;
@@ -144,7 +148,7 @@ public sealed partial class Toolbar
         CloseList();
         Apply?.Invoke(stamp, change);
     }
-    void Heading(string name) => groups.Children.Add(new TextBlock { Text = name, Margin = new(4), Foreground = Brushes.SlateGray });
+    void Heading(string name) => groups.Children.Add(new TextBlock { Text = name, FontSize = HintSize, Margin = new(Radius), Foreground = HintText });
     public void Populate(Usage slide, Usage? doc, IEnumerable<Rgb> recent, string notice, string docNotice, IEnumerable<string> fonts)
     {
         if (list == null || panel == null) return;
@@ -175,7 +179,7 @@ public sealed partial class Toolbar
             var row = new WrapPanel();
             foreach (var value in values)
             {
-                var b = new Button { Content = Chip(value, now.For(target) == value), ToolTip = value.ToString(), Padding = new(0), BorderThickness = new(0), Background = Brushes.White };
+                var b = new Button { Content = Chip(value, now.For(target) == value), ToolTip = value.ToString(), Padding = new(0), BorderThickness = new(0) };
                 b.Click += (_, _) => Submit(new ColorChange(target, value));
                 row.Children.Add(b);
             }
