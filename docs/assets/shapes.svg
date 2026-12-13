@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="330" viewBox="0 0 1100 330" role="img" aria-labelledby="title desc">
+  <title id="title">도형 하나를 골랐을 때 보이는 치수</title>
+  <desc id="desc">사각형은 가로·세로와 슬라이드 왼쪽·위에서의 위치, 원은 지름, 선은 길이와 기울기 각도를 보여줍니다.</desc>
+  <defs>
+    <filter id="lift" x="-10%" y="-10%" width="120%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#1b2a3a" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <rect width="1100" height="330" rx="18" fill="#F4F6FA"/>
+  <g font-family="Segoe UI, Malgun Gothic, sans-serif">
+    <g font-size="17" font-weight="600" fill="#1F2937">
+      <text x="40" y="44">사각형: 크기와 위치</text>
+      <text x="420" y="44">원: 지름</text>
+      <text x="760" y="44">선: 길이와 각도</text>
+    </g>
+
+    <!-- rectangle panel; the panel's left and top edges stand for the slide edges -->
+    <rect x="30" y="62" width="360" height="246" rx="10" fill="#FFFFFF" stroke="#E3E6EB" filter="url(#lift)"/>
+    <text x="40" y="80" font-size="11" fill="#9AA3AF">슬라이드</text>
+    <rect x="150" y="130" width="150" height="90" fill="#DCE6F2" stroke="#4472C4" stroke-width="1.5"/>
+    <g stroke="#E8467C">
+      <line x1="32" y1="175" x2="150" y2="175" stroke-width="1.5"/>
+      <line x1="225" y1="64" x2="225" y2="130" stroke-width="1.5"/>
+      <line x1="150" y1="226" x2="150" y2="252" stroke-width="1"/>
+      <line x1="300" y1="226" x2="300" y2="252" stroke-width="1"/>
+      <line x1="150" y1="246" x2="300" y2="246" stroke-width="1.5"/>
+      <line x1="306" y1="130" x2="332" y2="130" stroke-width="1"/>
+      <line x1="306" y1="220" x2="332" y2="220" stroke-width="1"/>
+      <line x1="326" y1="130" x2="326" y2="220" stroke-width="1.5"/>
+    </g>
+    <g fill="#E8467C">
+      <rect x="62" y="164" width="56" height="22" rx="5"/>
+      <rect x="197" y="85" width="56" height="22" rx="5"/>
+      <rect x="194" y="235" width="62" height="22" rx="5"/>
+      <rect x="300" y="164" width="52" height="22" rx="5"/>
+    </g>
+    <g fill="#FFFFFF" font-size="13" text-anchor="middle">
+      <text x="90" y="180">4.23</text>
+      <text x="225" y="101">1.80</text>
+      <text x="225" y="251">5.29 cm</text>
+      <text x="326" y="180">3.18</text>
+    </g>
+    <text x="40" y="294" font-size="12" fill="#6B7280">왼쪽·위 숫자는 슬라이드 가장자리까지의 거리입니다.</text>
+
+    <!-- circle panel -->
+    <rect x="410" y="62" width="320" height="246" rx="10" fill="#FFFFFF" stroke="#E3E6EB" filter="url(#lift)"/>
+    <circle cx="570" cy="170" r="62" fill="#DCE6F2" stroke="#4472C4" stroke-width="1.5"/>
+    <g stroke="#E8467C">
+      <line x1="508" y1="238" x2="508" y2="262" stroke-width="1"/>
+      <line x1="632" y1="238" x2="632" y2="262" stroke-width="1"/>
+      <line x1="508" y1="256" x2="632" y2="256" stroke-width="1.5"/>
+    </g>
+    <rect x="537" y="245" width="66" height="22" rx="5" fill="#E8467C"/>
+    <text x="570" y="261" text-anchor="middle" font-size="13" fill="#FFFFFF">⌀ 4.37</text>
+    <text x="420" y="294" font-size="12" fill="#6B7280">지름을 고치면 원 모양 그대로 커지고 작아집니다.</text>
+
+    <!-- line panel -->
+    <rect x="750" y="62" width="320" height="246" rx="10" fill="#FFFFFF" stroke="#E3E6EB" filter="url(#lift)"/>
+    <line x1="800" y1="250" x2="990" y2="110" stroke="#4472C4" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="800" cy="250" r="4" fill="#FFFFFF" stroke="#8A9BB0"/>
+    <circle cx="990" cy="110" r="4" fill="#FFFFFF" stroke="#8A9BB0"/>
+    <rect x="904" y="176" width="66" height="22" rx="5" fill="#E8467C"/>
+    <text x="937" y="192" text-anchor="middle" font-size="13" fill="#FFFFFF">8.33 cm</text>
+    <rect x="904" y="204" width="66" height="22" rx="5" fill="#FFFFFF" stroke="#8A8F98"/>
+    <text x="937" y="220" text-anchor="middle" font-size="13" fill="#8A8F98">∠ 36.4°</text>
+    <path d="M840 250 A40 40 0 0 0 832 226" fill="none" stroke="#8A8F98" stroke-dasharray="3 2"/>
+    <line x1="800" y1="250" x2="860" y2="250" stroke="#8A8F98" stroke-dasharray="3 2"/>
+    <text x="760" y="294" font-size="12" fill="#6B7280">숫자는 선이 지나가지 않는 쪽에. 각도는 보기만 합니다.</text>
+  </g>
+</svg>

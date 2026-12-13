@@ -1,72 +1,95 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="360" viewBox="0 0 1100 360" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="380" viewBox="0 0 1100 380" role="img" aria-labelledby="title desc">
   <title id="title">SlideCAD 사용 예시</title>
-  <desc id="desc">두 도형 사이의 간격을 수정하고 선택한 글자에 문서에서 쓰던 색을 적용하는 예시</desc>
+  <desc id="desc">왼쪽: 두 도형 사이의 간격 1.20 cm를 더블클릭해 고칩니다. 오른쪽: 선택한 글자 옆 손잡이에서 도구 모음을 펼쳐 문서에 쓰인 색을 고릅니다.</desc>
   <defs>
-    <pattern id="dots" patternUnits="userSpaceOnUse" width="20" height="20">
-      <circle cx="10" cy="10" r="1" fill="#d5e1ef"/>
-    </pattern>
-    <g id="selection" stroke="#899bb2" stroke-width="1.4" fill="white">
-      <rect width="142" height="108" fill="none"/>
-      <path d="M71 0v-22"/>
-      <circle cx="71" cy="-25" r="5"/>
-      <circle r="5"/><circle cx="71" r="5"/><circle cx="142" r="5"/>
-      <circle cy="54" r="5"/><circle cx="142" cy="54" r="5"/>
-      <circle cy="108" r="5"/><circle cx="71" cy="108" r="5"/><circle cx="142" cy="108" r="5"/>
-    </g>
-    <g id="handle">
-      <rect width="36" height="28" rx="7" fill="#4169e1" stroke="white"/>
-      <g fill="white"><circle cx="9" cy="14" r="2.5"/><circle cx="18" cy="14" r="2.5"/><circle cx="27" cy="14" r="2.5"/></g>
-    </g>
+    <filter id="lift" x="-10%" y="-10%" width="120%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#1b2a3a" flood-opacity="0.12"/>
+    </filter>
+    <g id="dots"><circle cx="13" cy="15" r="2" fill="#555"/><circle cx="20" cy="15" r="2" fill="#555"/><circle cx="27" cy="15" r="2" fill="#555"/></g>
   </defs>
-  <rect width="1100" height="360" rx="18" fill="#f4f8fd"/>
-  <rect y="80" width="1100" height="260" fill="url(#dots)"/>
-  <path d="M550 34v292" stroke="#ccd9eb"/>
-  <g font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" fill="#172941">
-    <g font-size="23" font-weight="700">
-      <text x="42" y="53">숫자를 더블클릭해 간격 조절</text>
-      <text x="592" y="53">손잡이에 마우스를 올려 서식 변경</text>
+  <rect width="1100" height="380" rx="18" fill="#F4F6FA"/>
+  <g font-family="Segoe UI, Malgun Gothic, sans-serif">
+    <g font-size="20" font-weight="600" fill="#1F2937">
+      <text x="40" y="50">숫자를 더블클릭해 간격 조절</text>
+      <text x="580" y="50">손잡이에서 글꼴·크기·색 변경</text>
     </g>
-    <g transform="translate(46 158)">
-      <rect width="142" height="108" rx="9" fill="#2453a6"/>
-      <rect x="308" width="142" height="108" rx="9" fill="#147d83"/>
-      <use href="#selection"/><use href="#selection" x="308"/>
-      <use href="#handle" x="461" y="119"/>
-      <g fill="white" font-size="24" font-weight="700" text-anchor="middle">
-        <text x="71" y="62">기획</text>
-        <text x="379" y="62">제작</text>
-      </g>
-      <path d="M142 43v22m0-11h166m0-11v22" stroke="#0056ca" stroke-width="2"/>
-      <rect x="171" y="33" width="108" height="42" rx="6" stroke="#0056ca" stroke-width="2" fill="white"/>
-      <text x="225" y="61" text-anchor="middle" font-size="20" font-weight="700" fill="#0056ca">1.20 cm</text>
-      <path d="M255 65l1 33 8-8 7 14 7-4-7-13 12-1z" fill="#162c4a" stroke="white" stroke-width="2" stroke-linejoin="round"/>
+    <text x="40" y="74" font-size="13" fill="#6B7280">크기·위치·간격 모두 같은 방법으로 고칩니다</text>
+    <text x="580" y="74" font-size="13" fill="#6B7280">색 목록은 이 슬라이드와 이 문서에서 쓴 색입니다</text>
+
+    <!-- left slide -->
+    <rect x="30" y="92" width="510" height="262" rx="10" fill="#FFFFFF" stroke="#E3E6EB" filter="url(#lift)"/>
+    <rect x="80" y="160" width="150" height="110" rx="8" fill="#2F5597"/>
+    <rect x="340" y="160" width="150" height="110" rx="8" fill="#1F7A80"/>
+    <g fill="#FFFFFF" font-size="22" font-weight="600" text-anchor="middle">
+      <text x="155" y="223">기획</text>
+      <text x="415" y="223">제작</text>
     </g>
-    <g font-size="17">
-      <g fill="white" stroke="#b7c9e1" stroke-width="1.5">
-        <rect x="591" y="88" width="302" height="45" rx="6"/>
-        <path d="M734 88v45"/>
-        <rect x="794" y="89" width="98" height="43" rx="4" fill="#e3eeff" stroke="#306eda"/>
-        <rect x="814" y="140" width="245" height="191" rx="8"/>
-      </g>
-      <text x="611" y="117">맑은 고딕</text><text x="753" y="117">24</text>
-      <text x="809" y="117" fill="#0056ca" font-weight="700">글자</text>
-      <rect x="855" y="100" width="22" height="21" rx="3" fill="#2453a6"/>
-      <rect x="591" y="192" width="128" height="49" fill="#cfe1ff"/>
-      <text x="594" y="228" font-size="30" font-weight="700"><tspan fill="#2453a6">프로젝트</tspan> 일정</text>
-      <use href="#handle" x="730" y="252"/>
-      <rect x="832" y="154" width="26" height="26" rx="3" fill="#2453a6"/>
-      <text x="869" y="174">#2453A6</text>
-      <text x="832" y="207" fill="#50657e">이 슬라이드</text>
-      <text x="832" y="274" fill="#50657e">이 문서</text>
+    <g fill="none" stroke="#8A9BB0" stroke-width="1">
+      <rect x="77" y="157" width="156" height="116"/>
+      <rect x="337" y="157" width="156" height="116"/>
     </g>
-    <rect x="832" y="218" width="31" height="29" rx="3" fill="#2453a6"/>
-    <rect x="875" y="218" width="31" height="29" rx="3" fill="#147d83"/>
-    <rect x="918" y="218" width="31" height="29" rx="3" fill="#172941"/>
-    <rect x="961" y="218" width="31" height="29" rx="3" fill="#7084a1"/>
-    <path d="M840 232l5 5 10-11" fill="none" stroke="white" stroke-width="2.5"/>
-    <rect x="832" y="285" width="31" height="29" rx="3" fill="#7046b7"/>
-    <rect x="875" y="285" width="31" height="29" rx="3" fill="#bd4165"/>
-    <rect x="918" y="285" width="31" height="29" rx="3" fill="#e48636"/>
-    <rect x="961" y="285" width="31" height="29" rx="3" fill="#ffca54"/>
-    <rect x="1004" y="285" width="31" height="29" rx="3" fill="#92d7c3"/>
+    <g fill="#FFFFFF" stroke="#8A9BB0">
+      <circle cx="77" cy="157" r="3.5"/><circle cx="233" cy="157" r="3.5"/><circle cx="77" cy="273" r="3.5"/><circle cx="233" cy="273" r="3.5"/>
+      <circle cx="337" cy="157" r="3.5"/><circle cx="493" cy="157" r="3.5"/><circle cx="337" cy="273" r="3.5"/><circle cx="493" cy="273" r="3.5"/>
+    </g>
+    <g stroke="#E8467C" stroke-width="1.5">
+      <line x1="233" y1="215" x2="337" y2="215"/>
+      <line x1="233" y1="207" x2="233" y2="223"/>
+      <line x1="337" y1="207" x2="337" y2="223"/>
+    </g>
+    <rect x="247" y="203" width="76" height="24" rx="5" fill="#E8467C"/>
+    <text x="285" y="220" text-anchor="middle" font-size="14" fill="#FFFFFF">1.20 cm</text>
+    <path d="M300 224l1 30 7-7 6 13 6-3-6-12 10-1z" fill="#1F2937" stroke="#FFFFFF" stroke-width="1.6" stroke-linejoin="round"/>
+    <text x="285" y="312" text-anchor="middle" font-size="13" fill="#6B7280">더블클릭 → 숫자 입력 → Enter</text>
+
+    <!-- right slide -->
+    <rect x="570" y="92" width="500" height="262" rx="10" fill="#FFFFFF" stroke="#E3E6EB" filter="url(#lift)"/>
+    <rect x="597" y="225" width="122" height="40" fill="#CFE1FF"/>
+    <text x="600" y="255" font-size="28" font-weight="600" fill="#1F2937"><tspan fill="#2F5597">프로젝트</tspan> 일정</text>
+    <!-- handle -->
+    <g transform="translate(726 270)">
+      <rect width="40" height="30" rx="8" fill="#FFFFFF" stroke="#E3E3E3"/>
+      <use href="#dots"/>
+    </g>
+    <!-- expanded toolbar -->
+    <g filter="url(#lift)">
+      <rect x="598" y="116" width="300" height="40" rx="10" fill="#FFFFFF" stroke="#E3E3E3"/>
+    </g>
+    <g font-size="14" fill="#222222">
+      <text x="614" y="141">맑은 고딕 ▾</text>
+      <line x1="700" y1="124" x2="700" y2="148" stroke="#EEEEEE"/>
+      <text x="714" y="141">24 ▾</text>
+      <line x1="758" y1="124" x2="758" y2="148" stroke="#EEEEEE"/>
+      <rect x="766" y="122" width="58" height="28" rx="6" fill="#E8E8E8"/>
+      <rect x="776" y="128" width="16" height="16" rx="3" fill="#2F5597"/>
+      <text x="800" y="141">▾</text>
+      <line x1="832" y1="124" x2="832" y2="148" stroke="#EEEEEE"/>
+      <rect x="846" y="128" width="16" height="16" rx="3" fill="none" stroke="#2F5597" stroke-width="2"/>
+      <text x="868" y="141">▾</text>
+    </g>
+    <!-- palette -->
+    <g filter="url(#lift)">
+      <rect x="800" y="164" width="250" height="172" rx="10" fill="#FFFFFF" stroke="#E3E3E3"/>
+    </g>
+    <rect x="816" y="178" width="20" height="20" rx="4" fill="#2F5597"/>
+    <rect x="844" y="176" width="190" height="24" rx="5" fill="#FFFFFF" stroke="#E3E3E3"/>
+    <text x="852" y="193" font-size="13" fill="#222222">#2F5597</text>
+    <text x="816" y="222" font-size="12" fill="#8A8F98">이 슬라이드</text>
+    <g>
+      <rect x="816" y="230" width="24" height="24" rx="5" fill="#2F5597"/>
+      <path d="M822 242l4 4 8-9" fill="none" stroke="#FFFFFF" stroke-width="2.2"/>
+      <rect x="848" y="230" width="24" height="24" rx="5" fill="#1F7A80"/>
+      <rect x="880" y="230" width="24" height="24" rx="5" fill="#1F2937"/>
+      <rect x="912" y="230" width="24" height="24" rx="5" fill="#8A9BB0"/>
+    </g>
+    <text x="816" y="278" font-size="12" fill="#8A8F98">이 문서</text>
+    <g>
+      <rect x="816" y="286" width="24" height="24" rx="5" fill="#7046B7"/>
+      <rect x="848" y="286" width="24" height="24" rx="5" fill="#E8467C"/>
+      <rect x="880" y="286" width="24" height="24" rx="5" fill="#E48636"/>
+      <rect x="912" y="286" width="24" height="24" rx="5" fill="#FFCA54"/>
+      <rect x="944" y="286" width="24" height="24" rx="5" fill="#92D7C3"/>
+      <rect x="976" y="286" width="24" height="24" rx="5" fill="#2F5597"/>
+    </g>
   </g>
 </svg>

@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="350" viewBox="0 0 1100 350" role="img" aria-labelledby="title desc">
+  <title id="title">표의 열 너비와 행 높이</title>
+  <desc id="desc">왼쪽: 셀 하나에 커서를 두면 그 열의 너비가 표 위에, 그 행의 높이가 표 오른쪽에 보이고 손잡이는 표 왼쪽에 뜹니다. 오른쪽: 두 열을 고르면 도구 모음에 너비 같게와 높이 같게가 생깁니다.</desc>
+  <defs>
+    <filter id="lift" x="-10%" y="-10%" width="120%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#1b2a3a" flood-opacity="0.12"/>
+    </filter>
+    <g id="dots"><circle cx="11" cy="14" r="2" fill="#555"/><circle cx="18" cy="14" r="2" fill="#555"/><circle cx="25" cy="14" r="2" fill="#555"/></g>
+  </defs>
+  <rect width="1100" height="350" rx="18" fill="#F4F6FA"/>
+  <g font-family="Segoe UI, Malgun Gothic, sans-serif">
+    <g font-size="17" font-weight="600" fill="#1F2937">
+      <text x="40" y="44">셀을 고르면 그 열 너비와 행 높이</text>
+      <text x="580" y="44">여러 열·행을 고르면 같게 맞추기</text>
+    </g>
+
+    <!-- left: caret in a cell -->
+    <rect x="30" y="62" width="510" height="268" rx="10" fill="#FFFFFF" stroke="#E3E6EB" filter="url(#lift)"/>
+    <g stroke="#4472C4" stroke-width="1.2">
+      <rect x="130" y="120" width="300" height="150" fill="#FFFFFF"/>
+      <rect x="130" y="120" width="300" height="38" fill="#4472C4"/>
+      <line x1="220" y1="120" x2="220" y2="270"/>
+      <line x1="340" y1="120" x2="340" y2="270"/>
+      <line x1="130" y1="214" x2="430" y2="214"/>
+    </g>
+    <g font-size="13" fill="#FFFFFF" font-weight="600">
+      <text x="142" y="144">항목</text><text x="232" y="144">일정</text><text x="352" y="144">담당</text>
+    </g>
+    <g font-size="13" fill="#374151">
+      <text x="142" y="190">기획</text><text x="232" y="190">3월 2주</text><text x="352" y="190">김대리</text>
+      <text x="142" y="246">제작</text><text x="352" y="246">박팀장</text>
+    </g>
+    <rect x="221" y="215" width="118" height="54" fill="#EAF2FF"/>
+    <text x="232" y="246" font-size="13" fill="#374151">4월 1주</text>
+    <line x1="283" y1="233" x2="283" y2="251" stroke="#111827" stroke-width="1.3"/>
+    <!-- column width on top -->
+    <g stroke="#E8467C">
+      <line x1="220" y1="90" x2="220" y2="114" stroke-width="1"/>
+      <line x1="340" y1="90" x2="340" y2="114" stroke-width="1"/>
+      <line x1="220" y1="98" x2="340" y2="98" stroke-width="1.5"/>
+    </g>
+    <rect x="248" y="87" width="64" height="22" rx="5" fill="#E8467C"/>
+    <text x="280" y="103" text-anchor="middle" font-size="13" fill="#FFFFFF">4.23 cm</text>
+    <!-- row height on right -->
+    <g stroke="#E8467C">
+      <line x1="436" y1="214" x2="462" y2="214" stroke-width="1"/>
+      <line x1="436" y1="270" x2="462" y2="270" stroke-width="1"/>
+      <line x1="456" y1="214" x2="456" y2="270" stroke-width="1.5"/>
+    </g>
+    <rect x="428" y="231" width="64" height="22" rx="5" fill="#E8467C"/>
+    <text x="460" y="247" text-anchor="middle" font-size="13" fill="#FFFFFF">1.98 cm</text>
+    <!-- handle left -->
+    <g transform="translate(86 228)">
+      <rect width="36" height="28" rx="8" fill="#FFFFFF" stroke="#E3E3E3"/>
+      <use href="#dots"/>
+    </g>
+    <text x="40" y="316" font-size="12" fill="#6B7280">숫자를 더블클릭해 고치면 오른쪽 열이 밀리고 표가 넓어집니다.</text>
+
+    <!-- right: two columns selected -->
+    <rect x="570" y="62" width="500" height="268" rx="10" fill="#FFFFFF" stroke="#E3E6EB" filter="url(#lift)"/>
+    <g stroke="#4472C4" stroke-width="1.2">
+      <rect x="660" y="112" width="300" height="130" fill="#FFFFFF"/>
+      <rect x="660" y="112" width="300" height="36" fill="#4472C4"/>
+    </g>
+    <rect x="661" y="149" width="198" height="92" fill="#CFE1FF"/>
+    <g stroke="#4472C4" stroke-width="1.2">
+      <line x1="740" y1="112" x2="740" y2="242"/>
+      <line x1="860" y1="112" x2="860" y2="242"/>
+      <line x1="660" y1="195" x2="960" y2="195"/>
+    </g>
+    <g font-size="13" fill="#FFFFFF" font-weight="600">
+      <text x="672" y="135">항목</text><text x="752" y="135">일정</text><text x="872" y="135">담당</text>
+    </g>
+    <g font-size="13" fill="#374151">
+      <text x="672" y="177">기획</text><text x="752" y="177">3월 2주</text><text x="872" y="177">김대리</text>
+      <text x="672" y="223">제작</text><text x="752" y="223">4월 1주</text><text x="872" y="223">박팀장</text>
+    </g>
+    <g stroke="#E8467C">
+      <line x1="660" y1="82" x2="660" y2="106" stroke-width="1"/>
+      <line x1="740" y1="82" x2="740" y2="106" stroke-width="1"/>
+      <line x1="860" y1="82" x2="860" y2="106" stroke-width="1"/>
+      <line x1="660" y1="90" x2="860" y2="90" stroke-width="1.5"/>
+    </g>
+    <g fill="#E8467C">
+      <rect x="672" y="79" width="56" height="22" rx="5"/>
+      <rect x="772" y="79" width="56" height="22" rx="5"/>
+    </g>
+    <g fill="#FFFFFF" font-size="13" text-anchor="middle">
+      <text x="700" y="95">2.82</text>
+      <text x="800" y="95">4.23</text>
+    </g>
+    <g transform="translate(616 158)">
+      <rect width="36" height="28" rx="8" fill="#FFFFFF" stroke="#E3E3E3"/>
+      <use href="#dots"/>
+    </g>
+    <!-- toolbar below table -->
+    <g filter="url(#lift)">
+      <rect x="616" y="254" width="420" height="40" rx="10" fill="#FFFFFF" stroke="#E3E3E3"/>
+    </g>
+    <g font-size="13" fill="#222222">
+      <text x="632" y="279">글꼴</text>
+      <line x1="666" y1="262" x2="666" y2="286" stroke="#EEEEEE"/>
+      <text x="678" y="279">크기</text>
+      <line x1="712" y1="262" x2="712" y2="286" stroke="#EEEEEE"/>
+      <rect x="720" y="260" width="78" height="28" rx="6" fill="#F2F2F2"/>
+      <text x="730" y="279">너비 같게</text>
+      <rect x="804" y="261" width="58" height="26" rx="5" fill="#FFFFFF" stroke="#E3E3E3"/>
+      <line x1="870" y1="262" x2="870" y2="286" stroke="#EEEEEE"/>
+      <text x="882" y="279">높이 같게</text>
+      <rect x="954" y="261" width="58" height="26" rx="5" fill="#FFFFFF" stroke="#E3E3E3"/>
+    </g>
+    <text x="580" y="318" font-size="12" fill="#6B7280">누르면 평균 너비로, 칸에 숫자를 넣으면 그 값으로 맞춥니다.</text>
+  </g>
+</svg>

@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="330" viewBox="0 0 1100 330" role="img" aria-labelledby="title desc">
+  <title id="title">고르지 않은 간격을 한 번에 맞추기</title>
+  <desc id="desc">왼쪽: 간격이 0.92 cm와 1.58 cm로 다른 줄에서 숫자를 더블클릭하면 입력창 아래에 Enter 이 간격, Ctrl+Enter 줄 전체 안내가 뜹니다. 오른쪽: 0.5를 입력하고 Ctrl+Enter를 누르면 두 간격이 모두 0.50 cm가 되고 움직인 도형이 잠깐 강조됩니다.</desc>
+  <defs>
+    <filter id="lift" x="-10%" y="-10%" width="120%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#1b2a3a" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <rect width="1100" height="330" rx="18" fill="#F4F6FA"/>
+  <g font-family="Segoe UI, Malgun Gothic, sans-serif">
+    <g font-size="17" font-weight="600" fill="#1F2937">
+      <text x="40" y="44">간격이 다르면 숫자를 더블클릭</text>
+      <text x="590" y="44">Ctrl+Enter로 줄 전체를 같은 간격으로</text>
+    </g>
+
+    <!-- before -->
+    <rect x="30" y="62" width="490" height="246" rx="10" fill="#FFFFFF" stroke="#E3E6EB" filter="url(#lift)"/>
+    <g fill="#DCE6F2" stroke="#4472C4" stroke-width="1.5">
+      <rect x="55" y="130" width="85" height="80"/>
+      <rect x="200" y="136" width="85" height="80"/>
+      <rect x="389" y="130" width="85" height="80"/>
+    </g>
+    <!-- gap 1 -->
+    <line x1="140" y1="172" x2="200" y2="172" stroke="#E8467C" stroke-width="1.5"/>
+    <rect x="146" y="161" width="48" height="22" rx="5" fill="#E8467C"/>
+    <text x="170" y="177" text-anchor="middle" font-size="13" fill="#FFFFFF">0.92</text>
+    <!-- offset: card 1 top extended over card 2 -->
+    <line x1="140" y1="130" x2="214" y2="130" stroke="#8A8F98" stroke-dasharray="3 2"/>
+    <line x1="208" y1="130" x2="208" y2="136" stroke="#8A8F98" stroke-width="2"/>
+    <text x="208" y="121" text-anchor="middle" font-size="12" fill="#8A8F98">↕ 0.16</text>
+    <!-- gap 2 editing -->
+    <line x1="285" y1="172" x2="389" y2="172" stroke="#E8467C" stroke-width="1.5"/>
+    <rect x="304" y="158" width="66" height="28" rx="5" fill="#FFFFFF" stroke="#0D99FF" stroke-width="1.8"/>
+    <text x="314" y="177" font-size="14" fill="#222222">0.5</text>
+    <line x1="338" y1="164" x2="338" y2="180" stroke="#222222" stroke-width="1.2"/>
+    <rect x="239" y="230" width="196" height="24" rx="5" fill="#FFFFFF" stroke="#E3E3E3"/>
+    <text x="337" y="246" text-anchor="middle" font-size="12" fill="#8A8F98">Enter 이 간격 · Ctrl+Enter 줄 전체</text>
+    <text x="40" y="294" font-size="12" fill="#6B7280">살짝 엇갈린 도형은 어긋난 양(↕)을 회색으로 함께 보여줍니다.</text>
+
+    <!-- arrow -->
+    <path d="M532 185h30m-8-7l8 7-8 7" fill="none" stroke="#9AA3AF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- after -->
+    <rect x="580" y="62" width="490" height="246" rx="10" fill="#FFFFFF" stroke="#E3E6EB" filter="url(#lift)"/>
+    <g fill="#DCE6F2" stroke="#4472C4" stroke-width="1.5">
+      <rect x="605" y="130" width="85" height="80"/>
+      <rect x="750" y="136" width="85" height="80"/>
+      <rect x="895" y="130" width="85" height="80"/>
+    </g>
+    <g fill="none" stroke="#0D99FF" stroke-width="2.5" opacity="0.75">
+      <rect x="746" y="132" width="93" height="88" rx="2"/>
+      <rect x="891" y="126" width="93" height="88" rx="2"/>
+    </g>
+    <g stroke="#E8467C" stroke-width="1.5">
+      <line x1="690" y1="172" x2="750" y2="172"/>
+      <line x1="835" y1="172" x2="895" y2="172"/>
+    </g>
+    <g fill="#E8467C">
+      <rect x="696" y="161" width="48" height="22" rx="5"/>
+      <rect x="841" y="161" width="48" height="22" rx="5"/>
+    </g>
+    <g fill="#FFFFFF" font-size="13" text-anchor="middle">
+      <text x="720" y="177">0.50</text>
+      <text x="865" y="177">0.50</text>
+    </g>
+    <text x="590" y="294" font-size="12" fill="#6B7280">움직인 도형을 잠깐 파랗게 강조합니다. Ctrl+Z 한 번이면 되돌아갑니다.</text>
+  </g>
+</svg>
