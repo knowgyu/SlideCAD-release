@@ -9,7 +9,7 @@ internal static class Theme
 {
     static Theme()
     {
-        foreach (var brush in new[] { HintText, Accent, Ink, BorderInk, Divider, Dots, TextInk, HandleHover, Hover, Press })
+        foreach (var brush in new[] { HintText, Accent, Ink, BorderInk, Divider, Dots, TextInk, HandleFill, HandleHover, Hover, Press })
             brush.Freeze();
     }
 
@@ -24,9 +24,11 @@ internal static class Theme
     internal static readonly Brush Paper = Brushes.White, Clear = Brushes.Transparent;
     internal static readonly Brush BorderInk = new SolidColorBrush(Color.FromRgb(227,227,227));
     internal static readonly Brush Divider = new SolidColorBrush(Color.FromRgb(238,238,238));
-    internal static readonly Brush Dots = new SolidColorBrush(Color.FromRgb(85,85,85));
+    // The handle is filled with the accent so it stands out on a white slide.
+    internal static readonly Brush Dots = Brushes.White;
+    internal static readonly Brush HandleFill = new SolidColorBrush(Color.FromRgb(13,153,255));
     internal static readonly Brush TextInk = new SolidColorBrush(Color.FromRgb(34,34,34));
-    internal static readonly Brush HandleHover = new SolidColorBrush(Color.FromRgb(245,245,245));
+    internal static readonly Brush HandleHover = new SolidColorBrush(Color.FromRgb(0,122,214));
     internal static readonly Brush Hover = new SolidColorBrush(Color.FromRgb(242,242,242));
     internal static readonly Brush Press = new SolidColorBrush(Color.FromRgb(232,232,232));
     internal static Brush Swatch(Rgb c) => new SolidColorBrush(Color.FromRgb(c.R,c.G,c.B));

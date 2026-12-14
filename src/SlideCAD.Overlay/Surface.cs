@@ -22,14 +22,18 @@ internal sealed class Surface : Window
     [DllImport("user32")] static extern uint GetDpiForWindow(nint hwnd);
 
     public nint Handle { get; }
+    readonly nint owner;
 
     // Device pixels per WPF unit on the monitor the window is on.
     public static double ScaleFor(nint hwnd) => GetDpiForWindow(hwnd) / 96d;
-    public double Scale => ScaleFor(Handle);
+    // PowerPoint's monitor, not this window's: a new window starts on the primary monitor and
+    // only takes PowerPoint's DPI once placed, so sizes measured before that would be clipped.
+    public double Scale => ScaleFor(owner);
 
     // clickThrough: every click passes to PowerPoint (the line layer). Number boxes take clicks.
     public Surface(nint owner, bool clickThrough)
     {
+        this.owner = owner;
         FontFamily = Face;
         FontSize = Body;
         Foreground = TextInk;

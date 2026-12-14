@@ -99,12 +99,12 @@ public sealed partial class Toolbar
             });
         w.Content = new Border
         {
-            Background = Paper, BorderBrush = BorderInk, BorderThickness = Pixel(w.Scale),
+            Background = HandleFill, BorderBrush = Paper, BorderThickness = Pixel(w.Scale),
             CornerRadius = new(HandleRadius), Child = dots
         };
         var frame = (Border)w.Content;
         w.MouseEnter += (_,_) => frame.Background = HandleHover;
-        w.MouseLeave += (_,_) => frame.Background = Paper;
+        w.MouseLeave += (_,_) => frame.Background = HandleFill;
         w.MouseEnter += async (_, _) => { int version = hoverVersion; await Task.Delay(150); if (version == hoverVersion && handle == w && w.IsMouseOver) Expand(); };
         w.MouseLeftButtonDown += (_, _) => Expand();
         w.Place((int)bounds.X, (int)bounds.Y, (int)bounds.Width, (int)bounds.Height);

@@ -5,7 +5,7 @@
     <filter id="lift" x="-10%" y="-10%" width="120%" height="140%">
       <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#1b2a3a" flood-opacity="0.12"/>
     </filter>
-    <g id="dots"><circle cx="11" cy="14" r="2" fill="#555"/><circle cx="18" cy="14" r="2" fill="#555"/><circle cx="25" cy="14" r="2" fill="#555"/></g>
+    <g id="dots"><circle cx="11" cy="14" r="2" fill="#FFFFFF"/><circle cx="18" cy="14" r="2" fill="#FFFFFF"/><circle cx="25" cy="14" r="2" fill="#FFFFFF"/></g>
   </defs>
   <rect width="1100" height="350" rx="18" fill="#F4F6FA"/>
   <g font-family="Segoe UI, Malgun Gothic, sans-serif">
@@ -51,7 +51,7 @@
     <text x="460" y="247" text-anchor="middle" font-size="13" fill="#FFFFFF">1.98 cm</text>
     <!-- handle left -->
     <g transform="translate(86 228)">
-      <rect width="36" height="28" rx="8" fill="#FFFFFF" stroke="#E3E3E3"/>
+      <rect width="36" height="28" rx="8" fill="#0D99FF"/>
       <use href="#dots"/>
     </g>
     <text x="40" y="316" font-size="12" fill="#6B7280">숫자를 더블클릭해 고치면 오른쪽 열이 밀리고 표가 넓어집니다.</text>
@@ -90,7 +90,7 @@
       <text x="800" y="95">4.23</text>
     </g>
     <g transform="translate(616 158)">
-      <rect width="36" height="28" rx="8" fill="#FFFFFF" stroke="#E3E3E3"/>
+      <rect width="36" height="28" rx="8" fill="#0D99FF"/>
       <use href="#dots"/>
     </g>
     <!-- toolbar below table -->

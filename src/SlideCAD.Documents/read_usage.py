@@ -9,6 +9,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 DRAW = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
+FILLS = ("solidFill", "noFill", "gradFill", "pattFill", "blipFill", "grpFill")
 REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 RUN = ("rPr", "defRPr", "endParaRPr")
 
@@ -40,7 +41,7 @@ def theme_values(root):
             values[prefix + ("lt" if tag == "latin" else "ea")] = face
         elif tag == "font" and e.get("script") == "Hang" and face:
             values.setdefault(prefix + "ea", face)
-        elif tag in ("srgbClr", "sysClr"):
+        elif tag in ("srgbClr", "sysClr") and parent:
             values[parent] = e.get("val" if tag == "srgbClr" else "lastClr", "")
         parent = tag
     return values
@@ -53,23 +54,27 @@ def color(fill, theme):
             continue
         tag = item.tag.split("}")[-1]
         v = item.get("val", "")
-        if tag in ("srgbClr", "schemeClr"):
+        if tag in ("srgbClr", "schemeClr", "sysClr"):
             if tag == "schemeClr":
                 v = theme.get({"tx1":"dk1", "tx2":"dk2", "bg1":"lt1", "bg2":"lt2"}.get(v, v), "")
+            elif tag == "sysClr":
+                v = item.get("lastClr", "")
             v = v.strip().lstrip("#")
             if len(v) == 3:
                 v = "".join(c*2 for c in v)
             rgb = bytes.fromhex(v) if re.fullmatch("[0-9A-Fa-f]{6}", v) else None
-        elif tag == "alpha":
-            continue
-        elif rgb and tag in ("lumMod", "lumOff") and re.fullmatch("[+-]?[0-9]+", v):
+        elif rgb and re.fullmatch("[+-]?[0-9]+", v):
             factor = int(v) / 100000
-            old = (min(rgb)/255 + max(rgb)/255)/2
-            new = min(1, max(0, old + factor if tag == "lumOff" else old * factor))
-            ratio = 0 if old in (0, 1) else min(new, 1-new)/min(old, 1-old)
-            rgb = bytes(min(255, max(0, round(255*new + (c-255*old)*ratio))) for c in rgb)
-        else:
-            rgb = None
+            if tag in ("lumMod", "lumOff"):
+                old = (min(rgb)/255 + max(rgb)/255)/2
+                new = min(1, max(0, old + factor if tag == "lumOff" else old * factor))
+                ratio = 0 if old in (0, 1) else min(new, 1-new)/min(old, 1-old)
+                rgb = bytes(min(255, max(0, round(255*new + (c-255*old)*ratio))) for c in rgb)
+            elif tag == "tint":
+                rgb = bytes(min(255, max(0, round(255 - (255-c)*factor))) for c in rgb)
+            elif tag == "shade":
+                rgb = bytes(min(255, max(0, round(c*factor))) for c in rgb)
+            # Other modifiers (alpha, satMod, ...) keep the base colour: close beats missing.
     return "#" + rgb.hex().upper() if rgb else None
 
 
@@ -85,8 +90,33 @@ def slide(root, theme, targets):
             if len(target["fonts"]) > 512 or len(target["sizes"]) + sum(map(len, target["colors"].values())) > 4096:
                 raise OverflowError()
 
+    shape_fill = shape_line = False
     for e in root.iter():
         tag = e.tag.split("}")[-1]
+        if tag == "spPr":
+            # A shape without its own fill or line uses its style; spPr comes before style.
+            shape_fill = any(c.tag[len(DRAW):] in FILLS for c in e if c.tag.startswith(DRAW))
+            line = e.find(DRAW+"ln")
+            shape_line = line is not None and any(c.tag[len(DRAW):] in FILLS for c in line if c.tag.startswith(DRAW))
+        elif tag == "style":
+            for ref in e:
+                kind = {DRAW+"fillRef": "Fill", DRAW+"lnRef": "Line"}.get(ref.tag)
+                if kind and ref.get("idx") not in (None, "0") and not (shape_fill if kind == "Fill" else shape_line):
+                    value = color(ref, theme)
+                    if value:
+                        add("colors", value, kind)
+        elif e.tag == DRAW+"r":
+            # A run without its own font uses the theme body font.
+            props = e.find(DRAW+"rPr")
+            own = props is not None and (props.find(DRAW+"latin") is not None or props.find(DRAW+"ea") is not None)
+            if not own:
+                for t in e.findall(DRAW+"t"):
+                    body = theme.get("+mn-lt", "")
+                    if 0 < len(body) <= 128:
+                        add("fonts", body)
+                    east = theme.get("+mn-ea", "")
+                    if 0 < len(east) <= 128 and east != body:
+                        add("fonts", east)
         if tag in RUN:
             size = e.get("sz", "")
             if e.tag.startswith(DRAW) and size.isdecimal() and 100 <= int(size) <= 400000:
@@ -110,8 +140,19 @@ def slide(root, theme, targets):
                 add("colors", value, kind)
 
 
+def theme_part(z):
+    # The theme the presentation itself points at: a template with several masters may not use theme1.
+    for e in part(z, "ppt/_rels/presentation.xml.rels"):
+        if e.get("Type") == REL+"/theme" and e.get("TargetMode") != "External":
+            target = e.get("Target", "")
+            name = target[1:] if target.startswith("/") else "ppt/"+target
+            if name in z.namelist():
+                return name
+    return "ppt/theme/theme1.xml"
+
+
 def read(z, number):
-    theme = theme_values(part(z, "ppt/theme/theme1.xml"))
+    theme = theme_values(part(z, theme_part(z)))
     key = next((e.get("{"+REL+"}id") for e in part(z, "ppt/presentation.xml").iter()
                 if e.tag.split("}")[-1] == "sldId" and e.get("id") == str(number)), None)
     current = None

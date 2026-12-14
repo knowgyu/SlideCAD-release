@@ -49,6 +49,15 @@ internal static class HandlePlacement
         }
         if (result.IsEmpty) result = Free(right, sideY);
         if (result.IsEmpty) result = Free(left, sideY);
+        if (result.IsEmpty && tableLine is double line)
+        {
+            // A table can fill the slide. Then sit inside it, right of the selected text on its
+            // line: it covers other cells, but never the text being edited or a label.
+            Rect inside = new(Math.Clamp(x, pane.Left, pane.Right - width),
+                Math.Clamp(Math.Round(line - height / 2), pane.Top, pane.Bottom - height), width, height);
+            if (!labels.Any(l => Rect.Inflate(l, LabelMargin * scale, LabelMargin * scale).IntersectsWith(inside)))
+                result = inside;
+        }
         return result;
     }
 }

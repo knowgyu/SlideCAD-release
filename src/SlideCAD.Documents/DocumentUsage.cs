@@ -72,7 +72,7 @@ public static class DocumentUsage
             using var zip = new ZipArchive(file, ZipArchiveMode.Read);
             var current = FindSlide(zip, slideId, cancel);
             var theme = new Dictionary<string, string>();
-            if (zip.GetEntry("ppt/theme/theme1.xml") is { Length: <= Limit } first)
+            if (ThemeEntry(zip, cancel) is { Length: <= Limit } first)
             {
                 using var tr = Reader(first);
                 string parent = "", prefix = "";
@@ -86,7 +86,7 @@ public static class DocumentUsage
                         theme[prefix + (name == "latin" ? "lt" : "ea")] = face;
                     if (name == "font" && tr["script"] == "Hang" && tr["typeface"] is { } hang)
                         theme.TryAdd(prefix + "ea", hang);
-                    if (name is "srgbClr" or "sysClr" && tr[name == "srgbClr" ? "val" : "lastClr"] is { } value)
+                    if (name is "srgbClr" or "sysClr" && tr[name == "srgbClr" ? "val" : "lastClr"] is { } value && parent != "")
                         theme[parent] = value;
                     parent = name;
                 }
@@ -132,9 +132,33 @@ public static class DocumentUsage
         }
     }
 
+    // The theme the presentation itself points at: a template with several masters may not use theme1.
+    static ZipArchiveEntry? ThemeEntry(ZipArchive zip, CancellationToken cancel)
+    {
+        const string relationships = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+        if (zip.GetEntry("ppt/_rels/presentation.xml.rels") is { Length: <= Limit } rels)
+        {
+            using var links = Reader(rels);
+            while (links.Read())
+            {
+                cancel.ThrowIfCancellationRequested();
+                if (links.NodeType != XmlNodeType.Element || links.LocalName != "Relationship" ||
+                    links["Type"] != relationships + "/theme" || links["TargetMode"] == "External" ||
+                    links["Target"] is not { } target) continue;
+                if (zip.GetEntry(target.StartsWith('/') ? target[1..] : "ppt/" + target) is { } entry) return entry;
+            }
+        }
+        return zip.GetEntry("ppt/theme/theme1.xml");
+    }
+
+    static readonly string[] Fills = ["solidFill", "noFill", "gradFill", "pattFill", "blipFill", "grpFill"];
+
     static void Slide(XmlReader r, Dictionary<string, string> theme, Usage usage, CancellationToken cancel)
     {
         string[] stack = new string[128];
+        // A run without its own font uses the theme body font; a shape without its own fill or
+        // line uses its style. spPr comes before style and rPr before t, so flags are ready.
+        bool runFont = false, shapeFill = false, shapeLine = false;
         while (r.Read())
         {
             if (r.NodeType != XmlNodeType.Element) continue;
@@ -145,8 +169,19 @@ public static class DocumentUsage
             int d = r.Depth;
             if (d >= stack.Length) throw new InvalidDataException();
             string name = stack[d] = r.LocalName;
+            if (name == "spPr") shapeFill = shapeLine = false;
             if (r.NamespaceURI != Drawing || d == 0) continue;
             string parent = stack[d - 1];
+            if (name == "r") runFont = false;
+            if (Fills.Contains(name) && parent == "spPr") shapeFill = true;
+            if (Fills.Contains(name) && parent == "ln" && d >= 2 && stack[d - 2] == "spPr") shapeLine = true;
+            if (name is "latin" or "ea" && parent == "rPr" && d >= 2 && stack[d - 2] == "r") runFont = true;
+            if (name == "t" && parent == "r" && !runFont)
+            {
+                var body = theme.GetValueOrDefault("+mn-lt");
+                if (body is { Length: > 0 and <= 128 }) usage.Add(body);
+                if (theme.GetValueOrDefault("+mn-ea") is { Length: > 0 and <= 128 } east && east != body) usage.Add(east);
+            }
             if (name is "rPr" or "defRPr" or "endParaRPr" && int.TryParse(r["sz"], out int size))
                 usage.Add(size / 100d);
             if (name is "latin" or "ea" && parent is "rPr" or "defRPr" or "endParaRPr" && r["typeface"] is { } face)
@@ -154,14 +189,20 @@ public static class DocumentUsage
                 var resolved = theme.GetValueOrDefault(face, face);
                 if (resolved.Length <= 128) usage.Add(resolved);
             }
-            if (name != "solidFill") continue;
-            ColorTarget? target = parent switch
+            ColorTarget? target = null;
+            if (name == "solidFill")
+                target = parent switch
+                {
+                    "rPr" or "defRPr" or "endParaRPr" => ColorTarget.Text,
+                    "spPr" or "tcPr" => ColorTarget.Fill,
+                    "ln" or "lnL" or "lnR" or "lnT" or "lnB" => ColorTarget.Line,
+                    _ => null
+                };
+            else if (parent == "style" && r["idx"] is { } idx && idx != "0")
             {
-                "rPr" or "defRPr" or "endParaRPr" => ColorTarget.Text,
-                "spPr" or "tcPr" => ColorTarget.Fill,
-                "ln" or "lnL" or "lnR" or "lnT" or "lnB" => ColorTarget.Line,
-                _ => null
-            };
+                if (name == "fillRef" && !shapeFill) target = ColorTarget.Fill;
+                if (name == "lnRef" && !shapeLine) target = ColorTarget.Line;
+            }
             if (target == null) continue;
             using var sub = r.ReadSubtree();
             Rgb? color = null;
@@ -176,13 +217,24 @@ public static class DocumentUsage
                     color = ColorText.TryParseHex(theme.GetValueOrDefault(key, ""));
                 }
                 else if (sub.LocalName == "srgbClr") color = ColorText.TryParseHex(v);
-                else if (sub.LocalName == "alpha") continue;
-                else if (color is { } c && int.TryParse(v, out int amount) && sub.LocalName is "lumOff" or "lumMod")
-                    color = Luminance(c, amount / 100000d, sub.LocalName == "lumOff");
-                else color = null;
+                else if (sub.LocalName == "sysClr") color = ColorText.TryParseHex(sub["lastClr"] ?? "");
+                else if (color is { } c && int.TryParse(v, out int amount))
+                {
+                    double f = amount / 100000d;
+                    if (sub.LocalName is "lumOff" or "lumMod") color = Luminance(c, f, sub.LocalName == "lumOff");
+                    else if (sub.LocalName == "tint") color = Mix(c, x => 255 - (255 - x) * f);
+                    else if (sub.LocalName == "shade") color = Mix(c, x => x * f);
+                    // Other modifiers (alpha, satMod, ...) keep the base colour: close beats missing.
+                }
             }
             if (color is { } rgb) usage.Add(target.Value, rgb);
         }
+    }
+
+    static Rgb Mix(Rgb c, Func<double, double> f)
+    {
+        byte Channel(byte x) => (byte)Math.Clamp(Math.Round(f(x)), 0, 255);
+        return new(Channel(c.R), Channel(c.G), Channel(c.B));
     }
 
     static Rgb Luminance(Rgb c, double factor, bool offset)

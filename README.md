@@ -2,7 +2,7 @@
 
 PowerPoint 위에 **치수선**을 띄워 주는 작은 보조 도구입니다. 도형을 고르면 크기와 간격이 숫자로 보이고, 그 숫자를 더블클릭해 바로 고칩니다. 글자를 고르면 이 문서에서 쓰던 글꼴과 색을 옆에서 바로 고를 수 있습니다.
 
-**[⬇ Windows x64 다운로드 (1.2.0)](https://github.com/knowgyu/SlideCAD-release/releases/latest/download/SlideCAD-win-x64.zip)** · [릴리즈 노트와 SHA-256](https://github.com/knowgyu/SlideCAD-release/releases/latest)
+**[⬇ Windows x64 다운로드 (1.2.1)](https://github.com/knowgyu/SlideCAD-release/releases/latest/download/SlideCAD-win-x64.zip)** · [릴리즈 노트와 SHA-256](https://github.com/knowgyu/SlideCAD-release/releases/latest)
 
 ![SlideCAD 사용 예시 — 두 도형 사이의 1.20 cm를 더블클릭해 고치고, 선택한 글자 옆 손잡이에서 문서에 쓰인 색을 고릅니다.](docs/assets/overview.svg)
 
@@ -44,7 +44,7 @@ PowerPoint 위에 **치수선**을 띄워 주는 작은 보조 도구입니다. 
 
 ## 손잡이: 서식과 자리 교환
 
-도형이나 글자를 고르면 근처에 작은 `•••` 손잡이가 뜹니다. 마우스를 올리면 도구 모음이 펼쳐집니다.
+도형이나 글자를 고르면 근처에 작은 파란 `•••` 손잡이가 뜹니다. 표가 화면을 거의 채우면 고른 글자 바로 오른쪽에 뜹니다. 마우스를 올리면 도구 모음이 펼쳐집니다.
 
 - **글꼴·크기·색:** 목록 위쪽에는 이 슬라이드에서 쓴 값이, 아래쪽에는 문서 전체에서 쓴 값이 나옵니다. 글자 일부만 골랐다면 그 부분에만 적용됩니다.
 - **자리 교환(`⇄`):** 회전하지 않은 도형 두 개를 고르면 두 도형의 자리를 맞바꿉니다.
@@ -56,6 +56,7 @@ PowerPoint 위에 **치수선**을 띄워 주는 작은 보조 도구입니다. 
 
 - 두 목록 모두 **지금 연 그 파일**에서만 읽습니다. **이 슬라이드**는 지금 보고 있는 슬라이드, **이 문서**는 파일 전체입니다.
 - 목록을 펼칠 때마다 PowerPoint에 하나씩 물으면 느려지므로, 그 파일을 **마지막으로 저장한 내용**을 읽습니다. 그래서 PowerPoint로 직접 쓴 새 서식은 `Ctrl+S`로 저장한 뒤에 들어갑니다. SlideCAD로 바꾼 값은 저장하지 않아도 바로 들어갑니다.
+- 글꼴을 따로 고르지 않은 글자는 템플릿의 본문 글꼴로, 색을 바꾸지 않은 도형은 템플릿의 테마 색으로 셉니다.
 - 다른 PowerPoint 파일의 글꼴이나 색은 섞이지 않습니다. 한 번도 저장하지 않은 새 문서는 이 문서 칸이 비어 있습니다. 네트워크 드라이브의 문서도 읽고, 처음 한 번은 조금 늦을 수 있습니다.
 
 </details>
