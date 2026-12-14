@@ -10,6 +10,8 @@ import zipfile
 
 DRAW = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
 FILLS = ("solidFill", "noFill", "gradFill", "pattFill", "blipFill", "grpFill")
+FILL_TAGS = tuple(DRAW+f for f in FILLS)
+PRES = "{http://schemas.openxmlformats.org/presentationml/2006/main}"
 REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 RUN = ("rPr", "defRPr", "endParaRPr")
 
@@ -86,40 +88,25 @@ def slide(root, theme, targets):
     def add(section, key, kind=None):
         for target in targets:
             counts = target[section] if kind is None else target[section][kind]
-            counts[key] = counts.get(key, 0) + 1
+            if key in counts:
+                counts[key] += 1
+                continue
+            counts[key] = 1
+            # Only a new key can cross a limit.
             if len(target["fonts"]) > 512 or len(target["sizes"]) + sum(map(len, target["colors"].values())) > 4096:
                 raise OverflowError()
 
-    shape_fill = shape_line = False
-    for e in root.iter():
-        tag = e.tag.split("}")[-1]
-        if tag == "spPr":
-            # A shape without its own fill or line uses its style; spPr comes before style.
-            shape_fill = any(c.tag[len(DRAW):] in FILLS for c in e if c.tag.startswith(DRAW))
-            line = e.find(DRAW+"ln")
-            shape_line = line is not None and any(c.tag[len(DRAW):] in FILLS for c in line if c.tag.startswith(DRAW))
-        elif tag == "style":
-            for ref in e:
-                kind = {DRAW+"fillRef": "Fill", DRAW+"lnRef": "Line"}.get(ref.tag)
-                if kind and ref.get("idx") not in (None, "0") and not (shape_fill if kind == "Fill" else shape_line):
-                    value = color(ref, theme)
-                    if value:
-                        add("colors", value, kind)
-        elif e.tag == DRAW+"r":
-            # A run without its own font uses the theme body font.
-            props = e.find(DRAW+"rPr")
-            own = props is not None and (props.find(DRAW+"latin") is not None or props.find(DRAW+"ea") is not None)
-            if not own:
-                for t in e.findall(DRAW+"t"):
-                    body = theme.get("+mn-lt", "")
-                    if 0 < len(body) <= 128:
-                        add("fonts", body)
-                    east = theme.get("+mn-ea", "")
-                    if 0 < len(east) <= 128 and east != body:
-                        add("fonts", east)
-        if tag in RUN:
+    def fills(e, kind):
+        for fill in e.findall(DRAW+"solidFill"):
+            value = color(fill, theme)
+            if value:
+                add("colors", value, kind)
+
+    # iter(tag) filters in C: far cheaper than visiting every element in Python.
+    for tag in RUN:
+        for e in root.iter(DRAW+tag):
             size = e.get("sz", "")
-            if e.tag.startswith(DRAW) and size.isdecimal() and 100 <= int(size) <= 400000:
+            if size.isdecimal() and 100 <= int(size) <= 400000:
                 add("sizes", str(int(size)/100))
             for child in e:
                 if child.tag in (DRAW+"latin", DRAW+"ea"):
@@ -127,17 +114,40 @@ def slide(root, theme, targets):
                     face = theme.get(face, face)
                     if face.strip() and not face.startswith("+") and len(face) <= 128:
                         add("fonts", face)
-            kind = "Text"
-        elif tag in ("spPr", "tcPr"):
-            kind = "Fill"
-        elif tag in ("ln", "lnL", "lnR", "lnT", "lnB"):
-            kind = "Line"
-        else:
+            fills(e, "Text")
+    for name in (PRES+"spPr", DRAW+"spPr", DRAW+"tcPr"):
+        for e in root.iter(name):
+            fills(e, "Fill")
+    for tag in ("ln", "lnL", "lnR", "lnT", "lnB"):
+        for e in root.iter(DRAW+tag):
+            fills(e, "Line")
+    # A shape without its own fill or line uses its style.
+    for name in (PRES+"sp", PRES+"cxnSp", PRES+"pic"):
+        for shape in root.iter(name):
+            style = shape.find(PRES+"style")
+            if style is None:
+                continue
+            props = shape.find(PRES+"spPr")
+            line = props.find(DRAW+"ln") if props is not None else None
+            own = {"Fill": props is not None and any(c.tag in FILL_TAGS for c in props),
+                   "Line": line is not None and any(c.tag in FILL_TAGS for c in line)}
+            for ref in style:
+                kind = {DRAW+"fillRef": "Fill", DRAW+"lnRef": "Line"}.get(ref.tag)
+                if kind and ref.get("idx") not in (None, "0") and not own[kind]:
+                    value = color(ref, theme)
+                    if value:
+                        add("colors", value, kind)
+    # A run without its own font uses the theme body font.
+    body, east = theme.get("+mn-lt", ""), theme.get("+mn-ea", "")
+    for run in root.iter(DRAW+"r"):
+        props = run.find(DRAW+"rPr")
+        if props is not None and (props.find(DRAW+"latin") is not None or props.find(DRAW+"ea") is not None):
             continue
-        for fill in e.findall(DRAW+"solidFill"):
-            value = color(fill, theme)
-            if value:
-                add("colors", value, kind)
+        for t in run.findall(DRAW+"t"):
+            if 0 < len(body) <= 128:
+                add("fonts", body)
+            if 0 < len(east) <= 128 and east != body:
+                add("fonts", east)
 
 
 def theme_part(z):
