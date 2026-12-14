@@ -103,7 +103,8 @@ public sealed partial class PowerPointLink : IDisposable
         Refresh();
     }
 
-    void Unsubscribe()
+    // Every reference that can point into one presentation.
+    void Forget()
     {
         cachedTable = null; cachedGrid = null;
         selectedRange = null; selectedText = null; presentation = null;
@@ -112,6 +113,11 @@ public sealed partial class PowerPointLink : IDisposable
         dragging = false;
         mouseTimer.Stop();
         pollTimer.Stop();
+    }
+
+    void Unsubscribe()
+    {
+        Forget();
         try
         {
             app!.WindowSelectionChange -= OnSelectionChange;
@@ -128,7 +134,18 @@ public sealed partial class PowerPointLink : IDisposable
     // so each one only queues a read for later.
     void OnSelectionChange(P.Selection selection) => QueueRefresh();
     void OnWindowActivate(P.Presentation presentation, P.DocumentWindow window) => QueueRefresh();
-    void OnPresentationClosed(P.Presentation presentation) => worker.InvokeAsync(Disconnect);
+    // Another document still open: drop what pointed into the closed one and read the window now
+    // in front. Only the last one closing lets go of PowerPoint, so it can exit (NFR-12). The
+    // closing presentation may or may not still be counted here; two or more means another stays.
+    void OnPresentationClosed(P.Presentation presentation) => worker.InvokeAsync(() =>
+    {
+        int open;
+        try { open = app?.Presentations.Count ?? 0; }
+        catch (COMException) { open = 0; }
+        if (open < 2) { Disconnect(); return; }
+        Forget();
+        QueueRefresh();
+    });
 
     // Collapses a burst of events into one read and keeps the arrival time for the latency log.
     void QueueRefresh()

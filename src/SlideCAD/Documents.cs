@@ -13,6 +13,36 @@ sealed partial class App
     readonly ReadGate reads = new();
 
     readonly PythonWorker python = new(Metrics.Log);
+    nint prefetched;
+    System.Windows.Threading.DispatcherTimer? prefetchTimer;
+
+    // FR-127: one second after a PowerPoint window opens or comes to the front, read its saved
+    // file in the background, so the first list already has values (and Python has started).
+    // Once per window activation: the path costs up to two COM calls, the file is read off the
+    // PowerPoint thread. Switching again within the second reads only the last window. A save
+    // is picked up when a list opens (stale values first, then the new ones).
+    void SchedulePrefetch(Scene scene)
+    {
+        if (scene.PowerPointWindow == prefetched) return;
+        if (prefetchTimer == null)
+        {
+            prefetchTimer = new() { Interval = TimeSpan.FromSeconds(1) };
+            prefetchTimer.Tick += (_, _) =>
+            {
+                prefetchTimer.Stop();
+                if (on && latest is { Visible: true } now && now.PowerPointWindow != prefetched) Prefetch(now);
+            };
+        }
+        prefetchTimer.Stop();
+        prefetchTimer.Start();
+    }
+
+    async void Prefetch(Scene scene)
+    {
+        prefetched = scene.PowerPointWindow;
+        try { await GetDocument(scene, CancellationToken.None, (_, _) => { }); }
+        catch (Exception e) { Metrics.Log("PrefetchError", code: e.HResult); }
+    }
 
     // Path + FullName only (at most two calls shared by both sections).
     async Task<(SavedValues? Values, string Notice)> GetDocument(Scene scene, CancellationToken cancel, Action<SavedValues?, string> show)
@@ -23,9 +53,12 @@ sealed partial class App
         if (cancel.IsCancellationRequested || !ReadGate.Supported(path)) return (null, unavailable);
         int id = scene.SlideId;
         var previous = documentCache;
+        // Old values first; a slide not read yet says "읽는 중", never "save first".
+        bool known = previous?.Knows(path, id) == true;
         show(previous?.Path == path
-            ? new SavedValues(previous.Values.Document, previous.SlideId == id ? previous.Values.Slide : null)
-            : null, previous?.Path == path ? "" : "읽는 중");
+            ? new SavedValues(previous.Values.Document, !known ? null
+                : previous.SlideId == id ? previous.Values.Slide : previous.Known![id])
+            : null, known ? "" : "읽는 중");
         int code = 0;
         SavedSnapshot? result;
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancel);
@@ -39,14 +72,16 @@ sealed partial class App
                 var clock = Stopwatch.StartNew();
                 bool network = path.StartsWith(@"\\") || new DriveInfo(path[..3]).DriveType == DriveType.Network;
                 if (!network) deadline.CancelAfter(Timeout.Infinite);
-                var next = SavedSnapshot.Load(path, id, token, previous, () =>
+                // A prefetch may have finished while this read waited at the gate.
+                var prior = documentCache ?? previous;
+                var next = SavedSnapshot.Load(path, id, token, prior, () =>
                 {
                     var values = python.Read(path, id, token, network);
                     code = python.Code;
                     return values;
                 });
-                if (next != null && ReferenceEquals(next, previous)) return previous;
-                bool reuse = next != null && ReferenceEquals(next.Values.Document, previous?.Values.Document);
+                if (next != null && ReferenceEquals(next, prior)) return prior;
+                bool reuse = next != null && ReferenceEquals(next.Values.Document, prior?.Values.Document);
                 Metrics.Log(reuse ? "SlideRead" : "DocRead", 0, clock.Elapsed.TotalMilliseconds, next == null ? 1 : 0);
                 return next;
             }, token, TaskCreationOptions.LongRunning, TaskScheduler.Default), token).WaitAsync(token);

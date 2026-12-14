@@ -162,16 +162,16 @@ def theme_part(z):
 
 
 def read(z, number):
+    # Every slide is counted once, so moving to another slide needs no second read.
     theme = theme_values(part(z, theme_part(z)))
-    key = next((e.get("{"+REL+"}id") for e in part(z, "ppt/presentation.xml").iter()
-                if e.tag.split("}")[-1] == "sldId" and e.get("id") == str(number)), None)
-    current = None
+    ids = {e.get("{"+REL+"}id"): e.get("id") for e in part(z, "ppt/presentation.xml").iter()
+           if e.tag.split("}")[-1] == "sldId" and e.get("id")}
+    names = {}
     for e in part(z, "ppt/_rels/presentation.xml.rels"):
-        if key and e.get("Id") == key and e.get("Type") == REL+"/slide" and e.get("TargetMode") != "External":
+        if e.get("Id") in ids and e.get("Type") == REL+"/slide" and e.get("TargetMode") != "External":
             target = e.get("Target", "")
-            current = target[1:] if target.startswith("/") else "ppt/"+target
-            break
-    doc, selected, found = empty(), None, False
+            names[target[1:] if target.startswith("/") else "ppt/"+target] = ids[e.get("Id")]
+    doc, slides, found = empty(), {}, False
     for name in z.namelist():
         if not re.fullmatch(r"ppt/slides/slide[0-9]+\.xml", name):
             continue
@@ -179,14 +179,14 @@ def read(z, number):
         if root.tag == "empty":
             continue
         found = True
-        if name == current:
-            selected = empty()
-            slide(root, theme, [doc, selected])
+        if name in names:
+            own = slides[names[name]] = empty()
+            slide(root, theme, [doc, own])
         else:
             slide(root, theme, [doc])
     if not found:
         raise ValueError()
-    return {"v": 1, "document": doc, "slide": selected}
+    return {"v": 1, "document": doc, "slide": slides.get(str(number)), "slides": slides}
 
 
 print("ready", flush=True)

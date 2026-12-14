@@ -10,6 +10,8 @@ namespace SlideCAD.Overlay;
 
 public sealed partial class Toolbar
 {
+    [System.Runtime.InteropServices.DllImport("user32")] static extern bool GetCursorPos(out CursorPoint point);
+    struct CursorPoint { public int X, Y; }
     Surface? handle, panel, list;
     Rect pane;
     Rect tableBounds;
@@ -72,16 +74,21 @@ public sealed partial class Toolbar
                 model.ScaleX * b.Width, model.ScaleY * b.Height));
         if (box.IsEmpty) return;
         tableBounds = facts.TableBox == null ? Rect.Empty : box;
-        double? textRight = null, tableLine = null;
+        double? textRight = null;
+        Rect? tableText = null;
+        Point? tableCursor = null;
         if (facts.Span is { } span)
         {
             var text = new Rect(model.SlideX + model.ScaleX * span.Left, model.SlideY + model.ScaleY * span.Top,
                 model.ScaleX * span.Width, model.ScaleY * span.Height);
             textRight = text.Right;
-            if (facts.TableBox != null) tableLine = text.Top + text.Height / 2;
+            if (facts.TableBox != null) tableText = text;
             else box.Union(text);
         }
-        var bounds = HandlePlacement.Find(pane, box, textRight, Surface.ScaleFor(owner), labels.ToArray(), tableLine);
+        else if (facts.TableBox != null && GetCursorPos(out var cursor) && Rect.Inflate(box, 2, 2).Contains(cursor.X, cursor.Y))
+            // Read once per selection, never logged. Not a hook (NFR-42).
+            tableCursor = new Point(cursor.X, cursor.Y);
+        var bounds = HandlePlacement.Find(pane, box, textRight, Surface.ScaleFor(owner), labels.ToArray(), tableText, tableCursor);
         if (bounds.IsEmpty) return;
         belowSelection = bounds.Top > box.Bottom;
         var w = handle = Create();

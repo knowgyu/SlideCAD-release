@@ -8,11 +8,16 @@ public sealed class PendingUsage
     readonly Queue<string> fonts = new();
     readonly Queue<double> sizes = new();
 
-    public Usage Combine(Usage? saved)
+    public Usage Combine(Usage? saved) => Combine([this], saved);
+
+    // The document list: edits on every slide of the document since its last save.
+    public static Usage Combine(IEnumerable<PendingUsage> edits, Usage? saved)
     {
-        var result = new Usage { Pending = Values };
+        var pending = new Usage();
+        foreach (var edit in edits) pending.Merge(edit.Values);
+        var result = new Usage { Pending = pending };
         if (saved != null) result.Merge(saved);
-        result.Merge(Values);
+        result.Merge(pending);
         return result;
     }
 

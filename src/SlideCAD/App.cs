@@ -109,6 +109,7 @@ sealed partial class App : Application
         {
             slides.Clear();
             documentCache = null;
+            prefetched = default;
         }
         latest = scene;
         toolbar.Hide();
@@ -129,6 +130,7 @@ sealed partial class App : Application
             pane.Left, pane.Top, pane.Right - pane.Left, pane.Bottom - pane.Top,
             slide.X, slide.Y, slide.ScaleX, slide.ScaleY,
             scene.Selection, dimensions, units, scene.Stamp);
+        SchedulePrefetch(scene);
         toolbar.Show(model, scene.Facts, []);
         if (dimensions.Length == 0) overlay.Hide(); else overlay.Show(model with { Handle = toolbar.Bounds });
         Metrics.Log("Draw", scene.Selection.Length, Stopwatch.GetElapsedTime(scene.Started).TotalMilliseconds);

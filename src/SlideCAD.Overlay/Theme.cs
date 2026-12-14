@@ -37,7 +37,7 @@ internal static class Theme
         OutsideOffset = 8, OffsetDistance = 24, ExtensionGap = 6, ExtensionOvershoot = 6, BesideGap = 6;
     internal const double Badge = 18, Pad = 5, Radius = 4, PanelRadius = 10, HandleRadius = 8, CellRadius = 6;
     internal const double HandleWidth = 36, HandleHeight = 28, Gap = 8, Clearance = 22, Reserve = 16,
-        LabelMargin = 3, Dot = 4, DotMargin = 2, BarHeight = 32, Body = 12, FocusStroke = 1.5;
+        LabelMargin = 3, CursorClearance = 22, Dot = 4, DotMargin = 2, BarHeight = 32, Body = 12, FocusStroke = 1.5;
     // Retain the existing input/list capacity and pane constraints.
     internal const double EditorWidth = 92, EditorHeight = 26, NoticeWidth = 148, EditorWithNoticeHeight = 48,
         ListWidth = 270, ListHeight = 380, FontRows = 285, PreviewWidth = 95, SizeWidth = 56;

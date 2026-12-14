@@ -7,7 +7,8 @@ namespace SlideCAD.Documents;
 
 public enum ReadFailure { None, NotZip, Io, TooLarge, Cancelled }
 
-public sealed record SavedValues(Usage Document, Usage? Slide);
+// Slides: every slide by SlideID, when the reader counted them all in one pass (Python).
+public sealed record SavedValues(Usage Document, Usage? Slide, IReadOnlyDictionary<int, Usage>? Slides = null);
 
 public static class DocumentUsage
 {

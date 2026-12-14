@@ -15,6 +15,7 @@ internal sealed class Surface : Window
     const int WS_EX_NOACTIVATE = 0x08000000;
     const uint SWP_NOZORDER = 0x0004;
     const uint SWP_NOACTIVATE = 0x0010;
+    const uint SWP_NOSIZE = 0x0001;
 
     [DllImport("user32")] static extern int SetWindowLong(nint hwnd, int index, int value);
     [DllImport("user32")] static extern int GetWindowLong(nint hwnd, int index);
@@ -58,6 +59,10 @@ internal sealed class Surface : Window
     {
         Bounds = new(x, y, width, height);
         if (!IsVisible) Show();
+        // Move first, size second. Moving onto a monitor with another DPI makes Windows and WPF
+        // rescale the window by the DPI ratio, which would undo a size already set for that
+        // monitor (callers size with PowerPoint's DPI). Once there, the size is applied as given.
+        SetWindowPos(Handle, 0, x, y, 0, 0, SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOSIZE);
         SetWindowPos(Handle, 0, x, y, width, height, SWP_NOZORDER | SWP_NOACTIVATE);
     }
 }

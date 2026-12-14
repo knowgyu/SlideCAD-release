@@ -63,8 +63,9 @@ sealed partial class App
             if (cancel.IsCancellationRequested) return;
             var pending = slides.GetValueOrDefault(key).Pending;
             var slide = pending?.Combine(saved?.Slide) ?? saved?.Slide ?? new Usage();
-            var document = pending?.Combine(saved?.Document) ?? saved?.Document;
-            string missing = saved is { Slide: null } ? "저장하면 이 슬라이드 목록이 보입니다" : "";
+            var edits = slides.Where(p => p.Key.Window == key.Item1).Select(p => p.Value.Pending).ToList();
+            var document = edits.Count > 0 ? PendingUsage.Combine(edits, saved?.Document) : saved?.Document;
+            string missing = saved is { Slide: null } && notice == "" ? "저장하면 이 슬라이드 목록이 보입니다" : "";
             toolbar.Populate(slide, document, colors, missing, notice, recent.Value.Fonts);
         }
         var (saved, notice) = await GetDocument(scene, cancel, Show);

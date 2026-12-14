@@ -49,8 +49,8 @@
     </g>
     <rect x="428" y="231" width="64" height="22" rx="5" fill="#E8467C"/>
     <text x="460" y="247" text-anchor="middle" font-size="13" fill="#FFFFFF">1.98 cm</text>
-    <!-- handle left -->
-    <g transform="translate(86 228)">
+    <!-- handle under the selected text -->
+    <g transform="translate(268 256)">
       <rect width="36" height="28" rx="8" fill="#0D99FF"/>
       <use href="#dots"/>
     </g>
@@ -89,7 +89,7 @@
       <text x="700" y="95">2.82</text>
       <text x="800" y="95">4.23</text>
     </g>
-    <g transform="translate(616 158)">
+    <g transform="translate(812 206)">
       <rect width="36" height="28" rx="8" fill="#0D99FF"/>
       <use href="#dots"/>
     </g>

@@ -17,10 +17,11 @@ public sealed class PythonWorker(Action<string, int, double, int> log) : IDispos
     Process? child;
     SafeFileHandle? job;
     string? exe;
-    int starts;
+    int starts, failures;
     bool disposed;
     readonly object gate = new();
     public int Code { get; private set; }
+    internal Process? Child => child;
 
     public SavedValues? Read(string path, int slide, CancellationToken cancel, bool network = false)
     {
@@ -32,7 +33,9 @@ public sealed class PythonWorker(Action<string, int, double, int> log) : IDispos
             if (child == null || child.HasExited)
             {
                 Stop();
-                if (starts >= 3) { Code = 6; return null; }
+                // Python ends itself after ten idle minutes; that restart is free. Only starts and
+                // reads that fail count, and a good read clears them, so a long day keeps working.
+                if (failures >= 3) { Code = 6; return null; }
                 exe ??= PythonLocator.Find();
                 if (exe == null) { Code = 1; return null; }
                 starts++;
@@ -43,19 +46,21 @@ public sealed class PythonWorker(Action<string, int, double, int> log) : IDispos
                 }
                 finally { log("PyStart", 0, timer.Elapsed.TotalMilliseconds, starts); }
                 timer.Restart();
-                if (Code != 0) { Stop(); return null; }
+                if (Code != 0) { failures++; Stop(); return null; }
             }
             if (cancel.IsCancellationRequested) return null;
             using var request = new CancellationTokenSource(network ? 10000 : 5000);
             var json = JsonSerializer.Serialize(new { path, slide });
             var response = Exchange(child!, json, request.Token).WaitAsync(request.Token).GetAwaiter().GetResult();
             var values = Parse(response);
+            failures = 0;
             if (values == null) Code = 5;
             return cancel.IsCancellationRequested ? null : values;
         }
         catch (Exception e)
         {
             Code = e is OperationCanceledException ? 3 : 4;
+            failures++;
             exe = null;
             Stop();
             return null;
@@ -155,7 +160,18 @@ public sealed class PythonWorker(Action<string, int, double, int> log) : IDispos
             return u;
         }
         var slide = root.GetProperty("slide");
-        return new(Section(root.GetProperty("document")), slide.ValueKind == JsonValueKind.Null ? null : Section(slide));
+        Dictionary<int, Usage>? slides = null;
+        if (root.TryGetProperty("slides", out var all))
+        {
+            slides = new();
+            foreach (var p in all.EnumerateObject())
+            {
+                if (slides.Count >= 4096 || !int.TryParse(p.Name, NumberStyles.None, CultureInfo.InvariantCulture, out int id) || id <= 0)
+                    throw new InvalidDataException();
+                slides[id] = Section(p.Value);
+            }
+        }
+        return new(Section(root.GetProperty("document")), slide.ValueKind == JsonValueKind.Null ? null : Section(slide), slides);
     }
 
     void Stop()

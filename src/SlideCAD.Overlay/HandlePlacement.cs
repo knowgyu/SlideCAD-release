@@ -8,7 +8,10 @@ namespace SlideCAD.Overlay;
 internal static class HandlePlacement
 {
     // All rectangles are physical pixels. Use the selection already read by the link (0 COM calls).
-    internal static Rect Find(Rect pane, Rect box, double? textRight, double scale, Rect[] labels, double? tableLine = null)
+    // In a table the handle follows the hand: below the selected text, or below the mouse
+    // when the whole table is selected. It may cover other cells, never a label.
+    internal static Rect Find(Rect pane, Rect box, double? textRight, double scale, Rect[] labels,
+        Rect? tableText = null, Point? tableCursor = null)
     {
         double width = Math.Round(HandleWidth * scale), height = Math.Round(HandleHeight * scale);
         if (pane.Width < width || pane.Height < height) return Rect.Empty;
@@ -30,13 +33,26 @@ internal static class HandlePlacement
         double right = Math.Ceiling(box.Right) + gap;
         double left = Math.Floor(box.Left) - gap - width;
         double sideY = Math.Clamp(Math.Round(box.Bottom) - height, pane.Top, pane.Bottom - height);
-        if (tableLine is double centre)
+        Rect Near(double left, double top)
         {
-            // Row heights (FR-116) take the lane right of the table: left first, else past that lane.
-            double y = Math.Round(centre - height / 2);
-            var side = Free(left, y);
-            if (side.IsEmpty) side = Free(Math.Ceiling(box.Right) + Math.Round((OffsetDistance + TickHalfLength + Gap) * scale), y);
-            if (!side.IsEmpty) return side;
+            Rect r = new(Math.Clamp(Math.Round(left), pane.Left, pane.Right - width),
+                Math.Clamp(Math.Round(top), pane.Top, pane.Bottom - height), width, height);
+            foreach (var label in labels)
+                if (Rect.Inflate(label, LabelMargin * scale, LabelMargin * scale).IntersectsWith(r)) return Rect.Empty;
+            return r;
+        }
+        if (tableText is Rect text)
+        {
+            // Under the end of the selected text; above it when the line below is taken.
+            var near = Near(text.Right - width / 2, Math.Ceiling(text.Bottom) + gap);
+            if (near.IsEmpty || near.IntersectsWith(text)) near = Near(text.Right - width / 2, Math.Floor(text.Top) - gap - height);
+            if (!near.IsEmpty && !near.IntersectsWith(text)) return near;
+        }
+        if (tableCursor is Point c)
+        {
+            // Clear of the arrow pointer, which hangs about 20 DIP below its hot spot.
+            var near = Near(c.X + gap, c.Y + Math.Round(CursorClearance * scale));
+            if (!near.IsEmpty) return near;
         }
         Rect result = Free(x, below);
         if (result.IsEmpty) result = Free(x, below + Math.Round(Reserve * scale));
@@ -49,15 +65,6 @@ internal static class HandlePlacement
         }
         if (result.IsEmpty) result = Free(right, sideY);
         if (result.IsEmpty) result = Free(left, sideY);
-        if (result.IsEmpty && tableLine is double line)
-        {
-            // A table can fill the slide. Then sit inside it, right of the selected text on its
-            // line: it covers other cells, but never the text being edited or a label.
-            Rect inside = new(Math.Clamp(x, pane.Left, pane.Right - width),
-                Math.Clamp(Math.Round(line - height / 2), pane.Top, pane.Bottom - height), width, height);
-            if (!labels.Any(l => Rect.Inflate(l, LabelMargin * scale, LabelMargin * scale).IntersectsWith(inside)))
-                result = inside;
-        }
         return result;
     }
 }
