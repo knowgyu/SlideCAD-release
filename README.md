@@ -2,7 +2,7 @@
 
 PowerPoint 위에 **치수선**을 띄워 주는 작은 보조 도구입니다. 도형을 고르면 크기와 간격이 숫자로 보이고, 그 숫자를 더블클릭해 바로 고칩니다. 글자를 고르면 이 문서에서 쓰던 글꼴과 색을 옆에서 바로 고를 수 있습니다.
 
-**[⬇ Windows x64 다운로드 (1.2.1)](https://github.com/knowgyu/SlideCAD-release/releases/latest/download/SlideCAD-win-x64.zip)** · [릴리즈 노트와 SHA-256](https://github.com/knowgyu/SlideCAD-release/releases/latest)
+**[⬇ Windows x64 다운로드 (1.2.2)](https://github.com/knowgyu/SlideCAD-release/releases/latest/download/SlideCAD-win-x64.zip)** · [릴리즈 노트와 SHA-256](https://github.com/knowgyu/SlideCAD-release/releases/latest)
 
 ![SlideCAD 사용 예시 — 두 도형 사이의 1.20 cm를 더블클릭해 고치고, 선택한 글자 옆 손잡이에서 문서에 쓰인 색을 고릅니다.](docs/assets/overview.svg)
 
